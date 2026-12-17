@@ -30,6 +30,8 @@ public class ShopiiDbContext : DbContext
 
     public DbSet<ProductVariant> ProductVariants => Set<ProductVariant>();
 
+    public DbSet<Review> Reviews => Set<Review>();
+
     public DbSet<Order> Orders => Set<Order>();
 
     public DbSet<OrderItem> OrderItems => Set<OrderItem>();
@@ -47,6 +49,8 @@ public class ShopiiDbContext : DbContext
     public DbSet<CartItem> CartItems => Set<CartItem>();
 
     public DbSet<AuditLog> AuditLogs => Set<AuditLog>();
+
+    public DbSet<Country> Countries => Set<Country>();
 
     protected override void OnModelCreating(
         ModelBuilder modelBuilder)
@@ -151,6 +155,29 @@ public class ShopiiDbContext : DbContext
 
         modelBuilder.Entity<ProductVariant>().ToTable("Product_Variantes");
 
+        modelBuilder.Entity<Review>(entity =>
+        {
+            entity.ToTable("Reviews");
+
+            // The Reviews table has CreatedAt/UpdatedAt but no CreatedBy or
+            // UpdatedBy columns. DeletedBy is present and is used by the
+            // soft-delete interceptor.
+            entity.Ignore(r => r.CreatedByUserId);
+            entity.Ignore(r => r.UpdatedByUserId);
+            entity.Property(r => r.DeletedByUserId).HasColumnName("DeletedBy");
+
+            entity.HasQueryFilter(r => r.DeletedAt == null);
+
+            entity.HasOne(r => r.Product)
+                .WithMany(p => p.Reviews)
+                .HasForeignKey(r => r.ProductId);
+
+            entity.HasOne(r => r.User)
+                .WithMany()
+                .HasForeignKey(r => r.UserId)
+                .OnDelete(DeleteBehavior.Restrict);
+        });
+
         // Orders / Payments / Carts: the same "authored separately" convention
         // as Products above — map the entities onto the pre-existing tables.
 
@@ -232,6 +259,14 @@ public class ShopiiDbContext : DbContext
         modelBuilder.Entity<PaymentMethod>().ToTable("Payment_Methods");
 
         modelBuilder.Entity<PaymentStatus>().ToTable("Payment_Statuses");
+
+        modelBuilder.Entity<Country>(entity =>
+        {
+            entity.ToTable("Countries");
+            entity.HasKey(c => c.CountryId);
+            entity.Property(c => c.Name).IsRequired().HasMaxLength(255);
+            entity.HasIndex(c => c.Name).IsUnique();
+        });
 
         modelBuilder.Entity<Cart>(entity =>
         {

@@ -16,4 +16,11 @@ public class Category
     public int? ParentCategoryId { get; set; }
 
     public Category? ParentCategory { get; set; }
+
+    // Presentation fields for the curated storefront departments.
+    public string? Slug { get; set; }
+    public string? Blurb { get; set; }
+    public string? PreviewImage { get; set; }
+    public int SortIndex { get; set; }
+    public bool ShowInNav { get; set; }
 }

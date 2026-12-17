@@ -17,6 +17,12 @@ namespace Shopii.Infrastructure.Persistence.Repositories
         {
             return await _context.Products
                 .AsNoTracking()
+                .AsSplitQuery()
+                .Include(p => p.Brand)
+                .Include(p => p.Category)
+                .Include(p => p.ProductImages)
+                .Include(p => p.Variants)
+                .Include(p => p.Reviews)
                 .SingleOrDefaultAsync(p => p.ProductId == productId, cancellationToken);
         }
 
@@ -56,8 +62,16 @@ namespace Shopii.Infrastructure.Persistence.Repositories
             // Count all matching products before applying pagination.
             var totalCount = await query.CountAsync(cancellationToken);
 
-            // Retrieve only the requested page.
+            // Retrieve only the requested page with the presentation data the
+            // storefront needs (brand/category names, photography, stock, and
+            // rating aggregates).
             var products = await query
+                .AsSplitQuery()
+                .Include(product => product.Brand)
+                .Include(product => product.Category)
+                .Include(product => product.ProductImages)
+                .Include(product => product.Variants)
+                .Include(product => product.Reviews)
                 .OrderByDescending(product => product.CreatedAt)
                 .ThenBy(product => product.ProductId)
                 .Skip((pageNumber - 1) * pageSize)

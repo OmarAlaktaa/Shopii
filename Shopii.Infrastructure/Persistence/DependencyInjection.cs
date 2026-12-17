@@ -40,6 +40,7 @@ public static class DependencyInjection
         services.AddScoped<IUserRepository, UserRepository>();
         services.AddScoped<IRoleRepository, RoleRepository>();
         services.AddScoped<IProductRepository, ProductRepository>();
+        services.AddScoped<IStorefrontRepository, StorefrontRepository>();
         services.AddScoped<IOrderRepository, OrderRepository>();
         services.AddScoped<ICartRepository, CartRepository>();
         services.AddScoped<IPasswordHasher, PasswordHasher>();

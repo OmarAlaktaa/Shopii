@@ -24,9 +24,23 @@ public class Product : BaseEntity
 
     public decimal CostPrice { get; set; }
     public decimal SoldPrice { get; set; }
+
+    // The "compare at" price is the presentation-only original price used to
+    // show a discount badge. It is nullable because most products have no
+    // strikethrough price.
+    public decimal? CompareAtPrice { get; set; }
+
     public string Description { get; set; } = null!;
+
+    // Storefront metadata lives with the product record so the React app can
+    // stay free of hard-coded catalogue data.
+    public string? Materials { get; set; }
+    public int FeaturedRank { get; set; }
+    public bool IsNew { get; set; }
 
     public List<ProductImage>? ProductImages { get; set; }
 
     public List<ProductVariant>? Variants { get; set; }
+
+    public List<Review>? Reviews { get; set; }
 }

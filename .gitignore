@@ -81,3 +81,14 @@ ShopiiDb.db.*
 Thumbs.db
 *.swp
 *~
+
+# Node / Vite frontend these are intentionally unanchored so they apply inside Shopii.Frontend/.
+node_modules/
+dist/
+.pnp
+.pnp.js
+.vite/
+*.bak-demo-*
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*

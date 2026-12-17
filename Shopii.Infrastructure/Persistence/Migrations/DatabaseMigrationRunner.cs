@@ -19,9 +19,35 @@ public static class DatabaseMigrationRunner
     private const string AuditLogsMigration =
         "Shopii.Infrastructure.Persistence.Migrations.002_audit_logs.sql";
 
+    private const string CountriesMigration =
+        "Shopii.Infrastructure.Persistence.Migrations.003_countries.sql";
+
+    private const string StorefrontMetadataMigration = "003_storefront_metadata";
+
     private const string EmailIndexName = "IX_Users_Email_Live";
     private const string DeletedAtIndexName = "IX_Users_DeletedAt";
     private const string AuditLogsTableName = "AuditLogs";
+    private const string CountriesTableName = "Countries";
+
+    // The storefront metadata is additive, so each column can be added in
+    // place. Keeping the definitions here makes the migration idempotent even
+    // when a previous startup was interrupted part-way through.
+    private static readonly (string Table, string Column, string Definition)[]
+        StorefrontMetadataColumns =
+        [
+            ("Products", "CompareAtPrice", "REAL"),
+            ("Products", "Materials", "TEXT"),
+            ("Products", "FeaturedRank", "INTEGER NOT NULL DEFAULT 0"),
+            ("Products", "IsNew", "INTEGER NOT NULL DEFAULT 0"),
+            ("Product_Categories", "Slug", "TEXT"),
+            ("Product_Categories", "Blurb", "TEXT"),
+            ("Product_Categories", "PreviewImage", "TEXT"),
+            ("Product_Categories", "SortIndex", "INTEGER NOT NULL DEFAULT 0"),
+            ("Product_Categories", "ShowInNav", "INTEGER NOT NULL DEFAULT 0"),
+            ("Payment_Methods", "Note", "TEXT"),
+            ("Payment_Methods", "IsActive", "INTEGER NOT NULL DEFAULT 1"),
+            ("Payment_Methods", "SortOrder", "INTEGER NOT NULL DEFAULT 0"),
+        ];
 
     public static async Task ApplyDatabaseMigrationsAsync(
         this IServiceProvider services,
@@ -73,6 +99,19 @@ public static class DatabaseMigrationRunner
         await ApplyAuditLogsMigrationAsync(
             context,
             connection,
+            logger,
+            cancellationToken);
+
+        await ApplyCountriesMigrationAsync(
+            context,
+            connection,
+            logger,
+            cancellationToken);
+
+        await ApplyStorefrontMetadataMigrationAsync(
+            context,
+            connection,
+            databasePath,
             logger,
             cancellationToken);
     }
@@ -193,6 +232,130 @@ public static class DatabaseMigrationRunner
             AuditLogsMigration);
     }
 
+    private static async Task ApplyCountriesMigrationAsync(
+        ShopiiDbContext context,
+        SqliteConnection connection,
+        ILogger logger,
+        CancellationToken cancellationToken)
+    {
+        var alreadyApplied = false;
+
+        await context.Database.OpenConnectionAsync(cancellationToken);
+        try
+        {
+            alreadyApplied = await TableExistsAsync(
+                connection,
+                CountriesTableName,
+                cancellationToken);
+
+            // Always run the idempotent script so a partially applied
+            // migration or missing seed rows are repaired on the next startup.
+            var script = ReadMigrationScript(CountriesMigration);
+            await ExecuteScriptAsync(connection, script, cancellationToken);
+
+            if (!await TableExistsAsync(
+                    connection,
+                    CountriesTableName,
+                    cancellationToken))
+            {
+                throw new InvalidOperationException(
+                    "The Countries migration ran but the Countries table is missing.");
+            }
+        }
+        finally
+        {
+            await context.Database.CloseConnectionAsync();
+        }
+
+        logger.LogInformation(
+            alreadyApplied
+                ? "Migration '{Migration}' is already applied."
+                : "Applied migration '{Migration}'.",
+            CountriesMigration);
+    }
+
+    private static async Task ApplyStorefrontMetadataMigrationAsync(
+        ShopiiDbContext context,
+        SqliteConnection connection,
+        string databasePath,
+        ILogger logger,
+        CancellationToken cancellationToken)
+    {
+        var missingColumns = new List<(string Table, string Column, string Definition)>();
+
+        await context.Database.OpenConnectionAsync(cancellationToken);
+        try
+        {
+            foreach (var column in StorefrontMetadataColumns)
+            {
+                if (!await ColumnExistsAsync(
+                        connection,
+                        column.Table,
+                        column.Column,
+                        cancellationToken))
+                {
+                    missingColumns.Add(column);
+                }
+            }
+        }
+        finally
+        {
+            await context.Database.CloseConnectionAsync();
+        }
+
+        if (missingColumns.Count == 0)
+        {
+            logger.LogInformation(
+                "Migration '{Migration}' is already applied.",
+                StorefrontMetadataMigration);
+            return;
+        }
+
+        // Adding columns is cheap, but a backup still protects the catalogue
+        // if the process is stopped between two ALTER statements.
+        var backupPath = $"{databasePath}.bak-{DateTime.UtcNow:yyyyMMddHHmmssfff}";
+        File.Copy(databasePath, backupPath, overwrite: false);
+
+        logger.LogInformation(
+            "Backed up SQLite database to '{BackupPath}'.",
+            backupPath);
+
+        await context.Database.OpenConnectionAsync(cancellationToken);
+        try
+        {
+            foreach (var column in missingColumns)
+            {
+                using var command = connection.CreateCommand();
+                command.CommandText =
+                    $"ALTER TABLE \"{column.Table}\" " +
+                    $"ADD COLUMN \"{column.Column}\" {column.Definition};";
+                await command.ExecuteNonQueryAsync(cancellationToken);
+            }
+
+            foreach (var column in StorefrontMetadataColumns)
+            {
+                if (!await ColumnExistsAsync(
+                        connection,
+                        column.Table,
+                        column.Column,
+                        cancellationToken))
+                {
+                    throw new InvalidOperationException(
+                        "The storefront metadata migration ran but a column is missing: " +
+                        $"{column.Table}.{column.Column}.");
+                }
+            }
+        }
+        finally
+        {
+            await context.Database.CloseConnectionAsync();
+        }
+
+        logger.LogInformation(
+            "Applied migration '{Migration}'.",
+            StorefrontMetadataMigration);
+    }
+
     private static async Task ExecuteScriptAsync(
         SqliteConnection connection,
         string script,
@@ -243,6 +406,29 @@ public static class DatabaseMigrationRunner
 
         var result = await command.ExecuteScalarAsync(cancellationToken);
         return result is not null;
+    }
+
+    private static async Task<bool> ColumnExistsAsync(
+        SqliteConnection connection,
+        string tableName,
+        string columnName,
+        CancellationToken cancellationToken)
+    {
+        using var command = connection.CreateCommand();
+        command.CommandText = $"PRAGMA table_info(\"{tableName}\");";
+
+        using var reader = await command.ExecuteReaderAsync(cancellationToken);
+        while (await reader.ReadAsync(cancellationToken))
+        {
+            // cid, name, type, notnull, dflt_value, pk
+            var name = reader.GetString(1);
+            if (string.Equals(name, columnName, StringComparison.OrdinalIgnoreCase))
+            {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     private static async Task<bool> HasForeignKeyViolationsAsync(

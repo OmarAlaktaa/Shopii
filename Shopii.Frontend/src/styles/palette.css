@@ -1,0 +1,60 @@
+/* Shopii colour configuration.
+   Keep this file small: two brand colours plus a neutral scale.
+   The active light/dark mode is chosen in src/theme/config.js. */
+
+:root {
+  color-scheme: light;
+
+  /* Primary: accents, sale highlights, errors, warnings */
+  --primary: #c3472a;
+  --primary-soft: #f3ded4;
+  --on-primary: #fffdf8;
+
+  /* Secondary: brand bands, links, success, info */
+  --secondary: #444;
+  --secondary-soft: #e3ece2;
+  --secondary-ink: #38624a;
+  --on-secondary: #f7f2e6;
+
+  /* Neutrals */
+  --background: #ffffff;
+  --surface: #ffffff;
+  --surface-muted: #ece5d7;
+  --text: #171610;
+  --text-muted: #6b6559;
+  --line: #ced6bd;
+
+  /* Effects */
+  --overlay: rgba(23, 22, 16, 0.7);
+  --shadow: rgba(23, 22, 16, 0.45);
+
+  /* Product imagery keeps a light surface for multiply blending. */
+  --image-bg: #ffffff;
+  --image-text: #908878;
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+
+  --primary: #e0806b;
+  --primary-soft: #3a201a;
+  --on-primary: #171610;
+
+  --secondary: #333;
+  --secondary-soft: #1e2c23;
+  --secondary-ink: #8fc3a3;
+  --on-secondary: #f7f2e6;
+
+  --background: #000000;
+  --surface: #111;
+  --surface-muted: #1c1a15;
+  --text: #ddd;
+  --text-muted: #bbb;
+  --line: #333;
+
+  --overlay: rgba(0, 0, 0, 0.72);
+  --shadow: rgba(0, 0, 0, 0.55);
+
+  --image-bg: #eee;
+  --image-text: #6b6559;
+}
