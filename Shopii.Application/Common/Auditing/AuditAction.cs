@@ -16,6 +16,7 @@ public enum AuditAction
     UsersListViewed,
     UserProfileViewed,
     UserUpdated,
+    UserRoleChanged,
     OwnProfileUpdated,
     UserDeleted,
 

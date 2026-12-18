@@ -1,8 +1,10 @@
 ﻿using MediatR;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Shopii.API.Authorization;
 using Shopii.API.Models;
 using Shopii.Application.Common.Auditing;
+using Shopii.Application.Common.Authorization;
 using Shopii.Application.Features.Orders.Commands.CreateOrder;
 using Shopii.Application.Features.Orders.Commands.DeleteOrder;
 using Shopii.Application.Features.Orders.Commands.UpdateOrder;
@@ -62,7 +64,7 @@ namespace Shopii.API.Controllers
                 return NotFound();
             }
 
-            if (User.IsInRole("Admin"))
+            if (User.IsInRole(AppRoles.Admin))
             {
                 await _auditLogger.LogAsync(
                     new AuditEvent(
@@ -143,7 +145,7 @@ namespace Shopii.API.Controllers
 
         // DELETE: api/orders/{id}
         // Archives the order (soft delete).
-        [Authorize(Policy = "Admin")]
+        [Authorize(Policy = AuthorizationPolicies.ManageOrders)]
         [HttpDelete("{id}")]
         public async Task<IActionResult> DeleteOrder(
             string id,

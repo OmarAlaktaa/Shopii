@@ -7,5 +7,9 @@ namespace Shopii.Application.Interfaces.Persistence
         Task<Role?> GetByTitleAsync(
             string title,
             CancellationToken cancellationToken = default);
+
+        Task<Role?> GetByIdAsync(
+            int roleId,
+            CancellationToken cancellationToken = default);
     }
 }

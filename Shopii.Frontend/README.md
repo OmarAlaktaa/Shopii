@@ -65,10 +65,8 @@ orders on first sign-in.
 
 Copy `.env.example` to `.env` only when the defaults do not fit:
 
-```text
 VITE_API_BASE_URL=/api
 VITE_DEV_API_TARGET=http://localhost:5287
-```
 
 - `VITE_API_BASE_URL` is the base path for every API request. The default `/api`
   works with the Vite dev and preview proxies.
@@ -109,20 +107,20 @@ routes such as `/shop/:productId` and `/orders/:orderId` resolve to
 
 ## Routes
 
-| Route | Purpose | Access |
-| --- | --- | --- |
-| `/` | Editorial home page | Public |
-| `/shop` | Catalogue with search, department, price, sort, and pagination | Public |
-| `/shop/:productId` | Product detail and gallery | Public to view |
-| `/login` | Sign in | Public |
-| `/register` | Create an account | Public |
-| `/cart` | Server-side bag | Protected |
-| `/checkout` | Demo checkout and order creation | Protected |
-| `/orders` | Order history | Protected |
-| `/orders/:orderId` | Recorded order detail | Protected |
-| `/profile` | Account details and session | Protected |
-| `/credits` | Photography, font, and licence credits | Public |
-| any unknown path | Designed 404 | Public |
+| Route              | Purpose                                                        | Access         |
+| ------------------ | -------------------------------------------------------------- | -------------- |
+| `/`                | Editorial home page                                            | Public         |
+| `/shop`            | Catalogue with search, department, price, sort, and pagination | Public         |
+| `/shop/:productId` | Product detail and gallery                                     | Public to view |
+| `/login`           | Sign in                                                        | Public         |
+| `/register`        | Create an account                                              | Public         |
+| `/cart`            | Server-side bag                                                | Protected      |
+| `/checkout`        | Demo checkout and order creation                               | Protected      |
+| `/orders`          | Order history                                                  | Protected      |
+| `/orders/:orderId` | Recorded order detail                                          | Protected      |
+| `/profile`         | Account details and session                                    | Protected      |
+| `/credits`         | Photography, font, and licence credits                         | Public         |
+| any unknown path   | Designed 404                                                   | Public         |
 
 Protected routes share a layout route that redirects anonymous visitors to
 sign-in and returns them to the page they requested after login.

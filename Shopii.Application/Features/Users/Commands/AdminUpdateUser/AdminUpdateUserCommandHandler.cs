@@ -1,4 +1,5 @@
 using MediatR;
+using Shopii.Application.Common.Authorization;
 using Shopii.Application.Features.Users.DTOs;
 using Shopii.Application.Interfaces.Authentication;
 using Shopii.Application.Interfaces.Persistence;
@@ -67,14 +68,21 @@ namespace Shopii.Application.Features.Users.Commands.AdminUpdateUser
             AdminUpdateUserCommand request,
             CancellationToken cancellationToken)
         {
-            // Defense in depth: the controller already requires the "Admin"
-            // policy, but the rule is enforced here too.
+            // Defense in depth: the controller already requires the ManageUsers
+            // policy, but the persisted role is re-checked so a just-demoted
+            // admin's old token cannot keep updating accounts.
             var currentUserId = _currentUserService.UserId
                 ?? throw new UnauthorizedException("A logged-in user is required.");
 
-            if (!_currentUserService.IsAdmin)
+            var currentRoleTitle = await _userRepository.GetRoleTitleByIdAsync(
+                currentUserId,
+                cancellationToken);
+
+            if (!PermissionEvaluator.HasPermission(
+                    currentRoleTitle,
+                    Permissions.ManageUsers))
             {
-                throw new UnauthorizedException(
+                throw new ForbiddenException(
                     "Only admins can update other users.");
             }
 
@@ -105,7 +113,6 @@ namespace Shopii.Application.Features.Users.Commands.AdminUpdateUser
             }
 
             user.Email = request.Email;
-            user.RoleId = request.RoleId;
             user.IsVerified = request.IsVerified;
 
             if (!string.IsNullOrWhiteSpace(request.Password))

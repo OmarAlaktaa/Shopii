@@ -15,9 +15,6 @@ namespace Shopii.Application.Features.Users.Commands.AdminUpdateUser
                 .EmailAddress()
                 .MaximumLength(255);
 
-            RuleFor(x => x.RoleId)
-                .GreaterThan(0);
-
             RuleFor(x => x.Password)
                 .MinimumLength(8)
                 .When(x => !string.IsNullOrWhiteSpace(x.Password));

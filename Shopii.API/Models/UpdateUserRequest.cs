@@ -6,7 +6,6 @@ namespace Shopii.API.Models
     public class UpdateUserRequest
     {
         public string Email { get; set; } = null!;
-        public int RoleId { get; set; }
         public bool IsVerified { get; set; }
 
         // Optional: the password is only changed when a value is supplied.
