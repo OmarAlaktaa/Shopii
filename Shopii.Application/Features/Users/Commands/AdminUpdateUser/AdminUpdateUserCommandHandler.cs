@@ -120,7 +120,9 @@ namespace Shopii.Application.Features.Users.Commands.AdminUpdateUser
 
             await _userRepository.UpdateAsync(user, cancellationToken);
 
-            return user.ToDTO();
+            // Reload so the DTO reflects the persisted role (including any role change).
+            var updated = await _userRepository.GetByIdAsync(user.UserId, cancellationToken);
+            return (updated ?? user).ToDTO();
         }
     }
 }

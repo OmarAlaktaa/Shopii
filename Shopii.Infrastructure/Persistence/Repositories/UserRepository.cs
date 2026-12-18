@@ -48,7 +48,10 @@ namespace Shopii.Infrastructure.Persistence.Repositories
 
         public async Task<User?> GetByIdAsync(string userId, CancellationToken cancellationToken)
         {
-            return await _context.Users.SingleOrDefaultAsync(u => u.UserId == userId, cancellationToken);
+            // Include Role so profile/DTO mapping can expose role title and permissions.
+            return await _context.Users
+                .Include(u => u.Role)
+                .SingleOrDefaultAsync(u => u.UserId == userId, cancellationToken);
         }
 
         public async Task AddAsync(User user, CancellationToken cancellationToken)
@@ -100,7 +103,11 @@ namespace Shopii.Infrastructure.Persistence.Repositories
             int pageNumber, int pageSize, CancellationToken cancellationToken = default)
         {
             // Only reading data.
-            var query = _context.Users.AsNoTracking();
+            // Include Role so list responses include role metadata.
+            // Like JOIN in SQL, Include() does not create a separate query for each row.
+            var query = _context.Users
+                .Include(u => u.Role)
+                .AsNoTracking();
 
             // Count all matching users before applying pagination.
             var totalCount = await query.CountAsync(cancellationToken);
