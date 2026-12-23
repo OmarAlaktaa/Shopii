@@ -9,7 +9,8 @@ import {
 } from 'react'
 import { AUTH_EXPIRED_EVENT, setAuthToken } from '../services/api/client.js'
 import * as authService from '../services/auth/authService.js'
-import { getTokenExpiry, isTokenExpired } from '../utils/token.js'
+import { getTokenExpiry, getTokenRole, isTokenExpired } from '../utils/token.js'
+import { hasPermission } from '../utils/authorization.js'
 import { useToast } from './ToastContext.jsx'
 
 const TOKEN_KEY = 'shopii.auth.token'
@@ -151,7 +152,23 @@ export function AuthProvider({ children }) {
     return profile
   }, [])
 
+  const refreshProfile = useCallback(async () => {
+    const profile = await authService.getMe()
+    setUser(profile)
+    return profile
+  }, [])
+
   const expiresAt = useMemo(() => (token ? getTokenExpiry(token) : null), [token])
+  const tokenRole = useMemo(() => (token ? getTokenRole(token) : null), [token])
+  const roleTitle = user?.roleTitle ?? tokenRole ?? null
+  const permissions = useMemo(
+    () => (Array.isArray(user?.permissions) ? user.permissions : []),
+    [user],
+  )
+  const roleMismatch = Boolean(
+    status === 'authenticated' && tokenRole && user?.roleTitle && tokenRole !== user.roleTitle,
+  )
+  const can = useCallback((permission) => hasPermission(user, permission), [user])
 
   const value = useMemo(
     () => ({
@@ -159,14 +176,33 @@ export function AuthProvider({ children }) {
       user,
       token,
       expiresAt,
+      roleTitle,
+      permissions,
+      roleMismatch,
       isAuthenticated: status === 'authenticated',
       isInitializing: status === 'loading',
+      can,
       signIn,
       signUp,
       signOut,
       updateProfile,
+      refreshProfile,
     }),
-    [status, user, token, expiresAt, signIn, signUp, signOut, updateProfile],
+    [
+      status,
+      user,
+      token,
+      expiresAt,
+      roleTitle,
+      permissions,
+      roleMismatch,
+      can,
+      signIn,
+      signUp,
+      signOut,
+      updateProfile,
+      refreshProfile,
+    ],
   )
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>

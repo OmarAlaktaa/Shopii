@@ -1,4 +1,4 @@
-import { apiRequest } from '../api/client.js'
+import { apiRequest, buildQuery } from '../api/client.js'
 
 export function login(email, password) {
   return apiRequest('/auth/login', {
@@ -24,4 +24,31 @@ export function updateMe({ email, password }, { signal } = {}) {
   const body = { email }
   if (password) body.password = password
   return apiRequest('/users/self', { method: 'PUT', body, signal })
+}
+
+export function getUsers({ pageNumber = 1, pageSize = 10, signal } = {}) {
+  return apiRequest(`/users${buildQuery({ pageNumber, pageSize })}`, { signal })
+}
+
+export function updateUserByAdmin(userId, { email, isVerified, password }, { signal } = {}) {
+  const body = { email, isVerified }
+  if (password) body.password = password
+  return apiRequest(`/admin/users/${encodeURIComponent(userId)}`, {
+    method: 'PUT',
+    body,
+    signal,
+  })
+}
+
+export function changeUserRole(userId, roleId) {
+  return apiRequest(`/admin/users/${encodeURIComponent(userId)}/role`, {
+    method: 'PUT',
+    body: { roleId },
+  })
+}
+
+export function deleteUser(userId) {
+  return apiRequest(`/users/${encodeURIComponent(userId)}`, {
+    method: 'DELETE',
+  })
 }

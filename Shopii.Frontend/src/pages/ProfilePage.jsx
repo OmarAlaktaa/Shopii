@@ -4,6 +4,7 @@ import { useAuth } from "../context/AuthContext.jsx";
 import { useToast } from "../context/ToastContext.jsx";
 import { useDocumentTitle } from "../hooks/useDocumentTitle.js";
 import { formatDate, formatTime, initialsFromEmail } from "../utils/format.js";
+import { formatPermissionLabel, getRoleLabel } from "../utils/authorization.js";
 import { PasswordField, TextField } from "../components/common/Field.jsx";
 import { Icon } from "../components/common/Icon.jsx";
 import { Notice, PageIntro } from "../components/common/PageParts.jsx";
@@ -13,7 +14,7 @@ const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 export function ProfilePage() {
   useDocumentTitle("Your account");
-  const { user, updateProfile, signOut, expiresAt } = useAuth();
+  const { user, updateProfile, signOut, expiresAt, roleMismatch, permissions } = useAuth();
   const { pushToast } = useToast();
 
   const [email, setEmail] = useState(user?.email ?? "");
@@ -25,12 +26,13 @@ export function ProfilePage() {
 
   if (!user) return null;
 
-  // const role = ROLE_NAMES[user.roleId] ?? 'Customer'
-  const role = user.roleId === 1 ? "Admin" : "Customer";
+  const role = getRoleLabel(user);
   const verification = user.isVerified ? "Verified" : "Unverified";
   const expiresLabel = expiresAt
     ? `${formatDate(expiresAt)} at ${formatTime(expiresAt)}`
     : "Not available";
+  const permissionSummary =
+    permissions.length > 0 ? permissions.map(formatPermissionLabel).join(" · ") : "Standard account access";
 
   async function handleSubmit(event) {
     event.preventDefault();
@@ -87,6 +89,12 @@ export function ProfilePage() {
           </div>
         }
       />
+
+      {roleMismatch ? (
+        <Notice tone="warning" title="Sign in again to refresh access">
+          Your account role was changed. Your current sign-in still uses the previous role until you sign in again.
+        </Notice>
+      ) : null}
 
       <div className="account-layout">
         <section className="account-card">
@@ -209,6 +217,10 @@ export function ProfilePage() {
               <div>
                 <dt>Role</dt>
                 <dd>{role}</dd>
+              </div>
+              <div>
+                <dt>Access</dt>
+                <dd>{permissionSummary}</dd>
               </div>
               <div>
                 <dt>Verification</dt>

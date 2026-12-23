@@ -121,11 +121,18 @@ routes such as `/shop/:productId` and `/orders/:orderId` resolve to
 | `/orders` | Order history | Protected |
 | `/orders/:orderId` | Recorded order detail | Protected |
 | `/profile` | Account details and session | Protected |
+| `/admin` | Management overview | Admin/Manager |
+| `/admin/users` | User list, account edits, and role assignment | Admin |
+| `/admin/products` | Product create/edit/delete | Admin/Manager |
+| `/admin/orders` | All orders and status updates | Admin/Manager |
 | `/credits` | Photography, font, and licence credits | Public |
 | any unknown path | Designed 404 | Public |
 
 Protected routes share a layout route that redirects anonymous visitors to
 sign-in and returns them to the page they requested after login.
+
+Management routes are permission-gated in the UI (role/permissions come from `GET /api/users/me`).
+After an admin changes a user's role, that user must sign in again to refresh JWT role claims.
 
 ## Code map
 
@@ -165,6 +172,7 @@ account cannot flash on screen after a user change.
 - `GET /api/categories` supplies the department names, slugs, blurbs, preview
   images, and navigation ordering. The frontend only shows rows where
   `showInNav` is true.
+- `GET /api/brands` supplies brand ids/names for the management product form (assumed contract: `[{ brandId, name }]`).
 - `GET /api/payment-methods` supplies the active checkout methods and their
   notes. The UI currently seeds two methods, Cash on delivery and Bank transfer.
 - Login returns a camel-cased `token` field after JSON serialization.

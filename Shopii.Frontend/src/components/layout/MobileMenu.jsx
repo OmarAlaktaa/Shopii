@@ -4,6 +4,7 @@ import { SITE } from "../../content/site.js";
 import { useAuth } from "../../context/AuthContext.jsx";
 import { useCart } from "../../context/CartContext.jsx";
 import { useCatalog } from "../../features/products/useCatalog.js";
+import { canAccessManagement } from "../../utils/authorization.js";
 import { Icon } from "../common/Icon.jsx";
 import { Logo } from "../common/Logo.jsx";
 
@@ -15,6 +16,7 @@ export function MobileMenu() {
   const { itemCount } = useCart();
   const { navCategories } = useCatalog();
   const navigate = useNavigate();
+  const showManagement = canAccessManagement(user);
 
   function openMenu() {
     setOpen(true);
@@ -125,6 +127,12 @@ export function MobileMenu() {
               <Icon name="user" size={18} />
               {isAuthenticated ? user?.email || "Your account" : "Sign in"}
             </Link>
+            {showManagement ? (
+              <Link to="/admin" onClick={closeMenu}>
+                <Icon name="grid" size={18} />
+                Management
+              </Link>
+            ) : null}
             <Link to="/orders" onClick={closeMenu}>
               <Icon name="package" size={18} />
               Orders

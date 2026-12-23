@@ -3,16 +3,18 @@ import { useAuth } from "../../context/AuthContext.jsx";
 import { useCart } from "../../context/CartContext.jsx";
 import { useTheme } from "../../context/ThemeContext.jsx";
 import { useCatalog } from "../../features/products/useCatalog.js";
+import { canAccessManagement } from "../../utils/authorization.js";
 import { Icon } from "../common/Icon.jsx";
 import { Logo } from "../common/Logo.jsx";
 import { MobileMenu } from "./MobileMenu.jsx";
 import { SearchDialog } from "./SearchDialog.jsx";
 
 export function Header() {
-  const { isAuthenticated } = useAuth();
+  const { isAuthenticated, user } = useAuth();
   const { itemCount } = useCart();
   const { mode, toggleTheme } = useTheme();
   const { navCategories } = useCatalog();
+  const showManagement = canAccessManagement(user);
   const nextThemeLabel = mode === "dark" ? "Light" : "Dark";
   const location = useLocation();
   const params = new URLSearchParams(location.search);
@@ -79,6 +81,17 @@ export function Header() {
 
           <div className="header__actions">
             <SearchDialog />
+
+            {showManagement ? (
+              <Link
+                to="/admin"
+                className={`header-action ${location.pathname.startsWith("/admin") ? "is-active" : ""}`.trim()}
+                aria-label="Management"
+              >
+                <Icon name="grid" size={18} />
+                <span className="header-action__label">Management</span>
+              </Link>
+            ) : null}
 
             <Link
               to={isAuthenticated ? "/profile" : "/login"}

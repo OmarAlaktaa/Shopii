@@ -12,6 +12,30 @@ export function getCategories({ signal } = {}) {
   return apiRequest('/categories', { signal })
 }
 
+export function getBrands({ signal } = {}) {
+  return apiRequest('/brands', { signal })
+}
+
+export function createProduct(payload) {
+  return apiRequest('/products', {
+    method: 'POST',
+    body: payload,
+  })
+}
+
+export function updateProduct(productId, payload) {
+  return apiRequest(`/products/${encodeURIComponent(productId)}`, {
+    method: 'PUT',
+    body: payload,
+  })
+}
+
+export function deleteProduct(productId) {
+  return apiRequest(`/products/${encodeURIComponent(productId)}`, {
+    method: 'DELETE',
+  })
+}
+
 export function getPaymentMethods({ signal } = {}) {
   return apiRequest('/payment-methods', { signal })
 }
