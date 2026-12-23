@@ -11,5 +11,8 @@ namespace Shopii.Tests.Fakes
 
         public Task<Role?> GetByTitleAsync(string title, CancellationToken cancellationToken) =>
             Task.FromResult(_roles.TryGetValue(title, out var role) ? role : null);
+
+        public Task<Role?> GetByIdAsync(int roleId, CancellationToken cancellationToken) =>
+            Task.FromResult(_roles.Values.FirstOrDefault(role => role.RoleId == roleId));
     }
 }

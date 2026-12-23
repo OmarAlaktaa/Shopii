@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.Mvc;
 using Shopii.API.Models;
 using Shopii.Application.Common.Auditing;
 using Shopii.Application.Features.Users.Commands.AdminUpdateUser;
+using Shopii.Application.Features.Users.Commands.ChangeUserRole;
 using Shopii.Application.Interfaces.Services;
 
 namespace Shopii.API.Controllers
@@ -51,6 +52,32 @@ namespace Shopii.API.Controllers
                         ("RoleId", request.RoleId),
                         ("IsVerified", request.IsVerified),
                         ("PasswordChanged", !string.IsNullOrWhiteSpace(request.Password)))),
+                cancellationToken);
+
+            return Ok(user);
+        }
+
+        // PUT: api/admin/users/{id}/role
+        [HttpPut("{id}/role")]
+        public async Task<IActionResult> ChangeUserRole(
+            string id,
+            [FromBody] ChangeUserRoleRequest request,
+            CancellationToken cancellationToken)
+        {
+            var user = await _mediator.Send(
+                new ChangeUserRoleCommand
+                {
+                    UserId = id,
+                    RoleId = request.RoleId,
+                },
+                cancellationToken);
+
+            await _auditLogger.LogAsync(
+                new AuditEvent(
+                    AuditAction.UserUpdated,
+                    AuditEntityTypes.User,
+                    id,
+                    Details: AuditDetails.Create(("RoleId", request.RoleId))),
                 cancellationToken);
 
             return Ok(user);

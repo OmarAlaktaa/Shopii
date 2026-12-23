@@ -22,5 +22,15 @@ namespace Shopii.Infrastructure.Persistence.Repositories
                     r => r.RoleTitle == title,
                     cancellationToken);
         }
+
+        public async Task<Role?> GetByIdAsync(
+            int roleId,
+            CancellationToken cancellationToken = default)
+        {
+            return await _context.Roles
+                .SingleOrDefaultAsync(
+                    r => r.RoleId == roleId,
+                    cancellationToken);
+        }
     }
 }
