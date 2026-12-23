@@ -20,6 +20,15 @@ namespace Shopii.Application.Features.Storefront.DTOs
             };
         }
 
+        public static BrandDTO ToDTO(this Brand brand)
+        {
+            return new BrandDTO
+            {
+                BrandId = brand.BrandId,
+                Name = brand.Name
+            };
+        }
+
         public static PaymentMethodDTO ToDTO(this PaymentMethod paymentMethod)
         {
             return new PaymentMethodDTO

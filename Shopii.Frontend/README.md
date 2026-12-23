@@ -165,6 +165,8 @@ account cannot flash on screen after a user change.
 - `GET /api/categories` supplies the department names, slugs, blurbs, preview
   images, and navigation ordering. The frontend only shows rows where
   `showInNav` is true.
+- `GET /api/brands` supplies brand ids/names (`[{ brandId, name }]`) for the
+  product form.
 - `GET /api/payment-methods` supplies the active checkout methods and their
   notes. The UI currently seeds two methods, Cash on delivery and Bank transfer.
 - Login returns a camel-cased `token` field after JSON serialization.

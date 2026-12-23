@@ -25,6 +25,16 @@ namespace Shopii.Infrastructure.Persistence.Repositories
                 .ToListAsync(cancellationToken);
         }
 
+        public async Task<IReadOnlyList<Brand>> GetBrandsAsync(
+            CancellationToken cancellationToken = default)
+        {
+            return await _context.Brands
+                .AsNoTracking()
+                .OrderBy(brand => brand.Name)
+                .ThenBy(brand => brand.BrandId)
+                .ToListAsync(cancellationToken);
+        }
+
         public async Task<IReadOnlyList<PaymentMethod>> GetActivePaymentMethodsAsync(
             CancellationToken cancellationToken = default)
         {
