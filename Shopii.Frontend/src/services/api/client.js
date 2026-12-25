@@ -1,3 +1,5 @@
+import { translate } from '../localization/translator.js'
+
 const API_BASE_URL = (import.meta.env.VITE_API_BASE_URL || '/api').replace(/\/+$/, '')
 
 export const AUTH_EXPIRED_EVENT = 'shopii:auth-expired'
@@ -51,12 +53,12 @@ function messageFromBody(body, status) {
     if (typeof body.Message === 'string' && body.Message) return body.Message
     if (typeof body.title === 'string' && body.title) return body.title
   }
-  if (status === 401) return 'Your session has expired. Please sign in again.'
-  if (status === 403) return 'You do not have permission to do that.'
-  if (status === 404) return 'We could not find that.'
-  if (status === 429) return 'Too many requests. Please wait a moment and try again.'
-  if (status >= 500) return 'The Shopii API ran into a problem. Please try again.'
-  return 'Something went wrong. Please try again.'
+  if (status === 401) return translate('api.error.sessionExpired')
+  if (status === 403) return translate('api.error.forbidden')
+  if (status === 404) return translate('api.error.notFound')
+  if (status === 429) return translate('api.error.rateLimited')
+  if (status >= 500) return translate('api.error.server')
+  return translate('api.error.unexpected')
 }
 
 /**
@@ -80,10 +82,7 @@ export async function apiRequest(path, { method = 'GET', body, signal, auth = tr
     })
   } catch (error) {
     if (isAbortError(error)) throw error
-    throw new ApiError(
-      'Cannot reach the Shopii API. Check that the backend is running on port 5287.',
-      { status: 0 },
-    )
+    throw new ApiError(translate('api.error.unreachable'), { status: 0 })
   }
 
   const data = await readBody(response)

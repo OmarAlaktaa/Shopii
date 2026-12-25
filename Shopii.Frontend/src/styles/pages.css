@@ -9,7 +9,7 @@
 }
 
 .input--password {
-  padding-right: 3rem;
+  padding-inline-end: 3rem;
 }
 
 .state--empty .state__mark {
@@ -25,7 +25,7 @@
 }
 
 .header-action--bag {
-  padding-right: 0.55rem;
+  padding-inline-end: 0.55rem;
 }
 
 .cart-layout--skeleton {
@@ -106,12 +106,12 @@
 }
 
 .hero__stats > div {
-  padding-right: clamp(1rem, 2vw, 2rem);
+  padding-inline-end: clamp(1rem, 2vw, 2rem);
 }
 
 .hero__stats > div + div {
-  padding-left: clamp(1rem, 2vw, 2rem);
-  border-left: var(--border);
+  padding-inline-start: clamp(1rem, 2vw, 2rem);
+  border-inline-start: var(--border);
 }
 
 .hero__stats dt {
@@ -141,7 +141,9 @@
 
 .hero__visual::before {
   position: absolute;
-  inset: 1.6rem -1rem -1rem 2.5rem;
+  inset-block: 1.6rem -1rem;
+  inset-inline-start: 2.5rem;
+  inset-inline-end: -1rem;
   border: 1px solid var(--line);
   content: "";
   pointer-events: none;
@@ -177,7 +179,7 @@
 .hero__index {
   position: absolute;
   top: 1.15rem;
-  left: 1.15rem;
+  inset-inline-start: 1.15rem;
   z-index: 2;
   padding: 0.25rem 0.45rem;
   border: 1px solid var(--line);
@@ -207,7 +209,7 @@
 
 .hero__stamp {
   position: absolute;
-  right: -1.1rem;
+  inset-inline-end: -1.1rem;
   bottom: 0.35rem;
   display: flex;
   width: 5.6rem;
@@ -267,13 +269,13 @@
 }
 
 .ticker__link + .ticker__link {
-  padding-left: clamp(1rem, 2.5vw, 2.75rem);
+  padding-inline-start: clamp(1rem, 2.5vw, 2.75rem);
 }
 
 .ticker__link + .ticker__link::before {
   position: absolute;
   top: 50%;
-  left: 0;
+  inset-inline-start: 0;
   color: var(--primary);
   content: "·";
   transform: translate(-50%, -50%);
@@ -315,7 +317,7 @@
 .departments__row::before {
   position: absolute;
   top: 50%;
-  left: -0.85rem;
+  inset-inline-start: -0.85rem;
   width: 2px;
   height: 0;
   background: var(--primary);
@@ -406,9 +408,9 @@
 
 .departments__preview-caption {
   position: absolute;
-  right: 0;
+  inset-inline-end: 0;
   bottom: 0;
-  left: 0;
+  inset-inline-start: 0;
   padding: 3rem 1.25rem 1.15rem;
   background: linear-gradient(to top, var(--overlay), transparent);
   color: var(--on-secondary);
@@ -539,9 +541,9 @@
 
 .room__figure figcaption {
   position: absolute;
-  right: 0;
+  inset-inline-end: 0;
   bottom: 0;
-  left: 0;
+  inset-inline-start: 0;
   display: flex;
   align-items: baseline;
   justify-content: space-between;
@@ -665,7 +667,7 @@
 
 .demo-section__column li {
   position: relative;
-  padding-left: 1rem;
+  padding-inline-start: 1rem;
   color: var(--text-muted);
   font-size: var(--text-sm);
   line-height: 1.6;
@@ -678,7 +680,7 @@
 .demo-section__column li::before {
   position: absolute;
   top: 0.65em;
-  left: 0;
+  inset-inline-start: 0;
   width: 5px;
   height: 1px;
   background: var(--line);
@@ -739,7 +741,7 @@
 }
 
 .catalog-search__icon {
-  margin-left: 0.9rem;
+  margin-inline-start: 0.9rem;
   color: var(--text-muted);
   flex: 0 0 auto;
 }
@@ -841,7 +843,7 @@
 }
 
 .active-filters .eyebrow {
-  margin-right: 0.3rem;
+  margin-inline-end: 0.3rem;
 }
 
 .active-filters .chip {
@@ -849,7 +851,7 @@
 }
 
 .active-filters .link-button {
-  margin-left: 0.35rem;
+  margin-inline-start: 0.35rem;
   color: var(--text-muted);
   font-size: 0.6875rem;
 }
@@ -917,7 +919,7 @@
   color: var(--text-muted);
   font-size: 0.75rem;
   line-height: 1.4;
-  text-align: left;
+  text-align: start;
   transition: color var(--speed) var(--ease-out);
 }
 
@@ -1189,12 +1191,12 @@
 }
 
 .product-meta > div:nth-child(odd) {
-  padding-right: 1rem;
+  padding-inline-end: 1rem;
 }
 
 .product-meta > div:nth-child(even) {
-  padding-left: 1rem;
-  border-left: var(--border);
+  padding-inline-start: 1rem;
+  border-inline-start: var(--border);
 }
 
 .product-meta dt {
@@ -1206,7 +1208,7 @@
 }
 
 .product-meta dd {
-  text-align: right;
+  text-align: end;
 }
 
 .related {
@@ -1318,7 +1320,7 @@
 
 .cart-line__unit {
   flex: 0 0 auto;
-  text-align: right;
+  text-align: end;
 }
 
 .cart-line__unit span:first-child {
@@ -1704,7 +1706,7 @@
 .checkout-item__qty {
   position: absolute;
   top: -6px;
-  right: -6px;
+  inset-inline-end: -6px;
   display: grid;
   min-width: 17px;
   height: 17px;
@@ -1855,7 +1857,7 @@
 }
 
 .order-row__total {
-  text-align: right;
+  text-align: end;
 }
 
 .order-row__total span {
@@ -1907,7 +1909,7 @@
   margin-top: 1.25rem;
   padding: 1rem 1.15rem;
   border: 1px solid var(--secondary);
-  border-left: 3px solid var(--secondary-ink);
+  border-inline-start: 3px solid var(--secondary-ink);
   background: var(--secondary-soft);
 }
 
@@ -2067,7 +2069,7 @@
 }
 
 .order-facts dd {
-  text-align: right;
+  text-align: end;
 }
 
 .order-summary__actions {
@@ -2327,7 +2329,7 @@
 .account-monogram span {
   position: absolute;
   bottom: -1.4rem;
-  left: 50%;
+  inset-inline-start: 50%;
   color: var(--text-muted);
   font-family: var(--font-ui);
   font-size: 0.5rem;
@@ -2435,7 +2437,7 @@
 }
 
 .account-facts dd {
-  text-align: right;
+  text-align: end;
   word-break: break-word;
 }
 
@@ -2755,11 +2757,11 @@
   }
 
   .hero__stats > div {
-    padding-right: 1rem;
+    padding-inline-end: 1rem;
   }
 
   .hero__stats > div + div {
-    padding-left: 1rem;
+    padding-inline-start: 1rem;
   }
 
   .room__grid,
@@ -2925,7 +2927,7 @@
     grid-column: 1;
     align-items: baseline;
     gap: 0.5rem;
-    text-align: left;
+    text-align: start;
   }
 
   .order-row__total strong {
@@ -2993,7 +2995,7 @@
   }
 
   .sort-control {
-    margin-left: auto;
+    margin-inline-start: auto;
   }
 
   .demo-section__grid {
@@ -3024,7 +3026,7 @@
   }
 
   .hero__stamp {
-    right: -0.4rem;
+    inset-inline-end: -0.4rem;
     width: 4.9rem;
     height: 4.9rem;
     font-size: 0.5625rem;
@@ -3073,7 +3075,7 @@
   }
 
   .cart-line__total {
-    margin-left: auto;
+    margin-inline-start: auto;
   }
 
   .signed-out-panel {
@@ -3160,11 +3162,11 @@
   }
 
   .hero__stats > div {
-    padding-right: 0.6rem;
+    padding-inline-end: 0.6rem;
   }
 
   .hero__stats > div + div {
-    padding-left: 0.6rem;
+    padding-inline-start: 0.6rem;
   }
 
   .hero__stats dd {
@@ -3173,7 +3175,9 @@
   }
 
   .hero__visual::before {
-    inset: 1.1rem -0.5rem -0.5rem 1.7rem;
+    inset-block: 1.1rem -0.5rem;
+  inset-inline-start: 1.7rem;
+  inset-inline-end: -0.5rem;
   }
 
   .hero__frame {
@@ -3185,7 +3189,7 @@
   }
 
   .hero__stamp {
-    right: 0.2rem;
+    inset-inline-end: 0.2rem;
     bottom: 0.15rem;
   }
 
@@ -3194,7 +3198,7 @@
   }
 
   .departments__row::before {
-    left: -0.55rem;
+    inset-inline-start: -0.55rem;
   }
 
   .standard__list li {
@@ -3256,9 +3260,9 @@
 
   .product-meta > div:nth-child(odd),
   .product-meta > div:nth-child(even) {
-    padding-right: 0;
-    padding-left: 0;
-    border-left: 0;
+    padding-inline-end: 0;
+    padding-inline-start: 0;
+    border-inline-start: 0;
   }
 
   .cart-line__head {

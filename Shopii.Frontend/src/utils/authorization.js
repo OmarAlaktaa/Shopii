@@ -1,8 +1,10 @@
+import { translate } from '../services/localization/translator.js'
+
 export const ROLES = {
-  Customer: { id: 1, title: 'Customer' },
-  Admin: { id: 2, title: 'Admin' },
-  Manager: { id: 3, title: 'Manager' },
-  Support: { id: 4, title: 'Support' },
+  Customer: { id: 1, title: 'Customer', key: 'role.Customer' },
+  Admin: { id: 2, title: 'Admin', key: 'role.Admin' },
+  Manager: { id: 3, title: 'Manager', key: 'role.Manager' },
+  Support: { id: 4, title: 'Support', key: 'role.Support' },
 }
 
 export const ROLE_OPTIONS = [
@@ -54,22 +56,13 @@ export function canAccessManagement(user) {
 }
 
 export function getRoleLabel(user) {
-  return user?.roleTitle || 'Customer'
+  const title = user?.roleTitle || 'Customer'
+  const key = `role.${title}`
+  const translated = translate(key)
+  return translated === key ? title : translated
 }
 
 export function formatPermissionLabel(permission) {
-  const labels = {
-    BrowseProducts: 'Browse products',
-    ManageProducts: 'Manage products',
-    ManageUsers: 'Manage users',
-    AssignRoles: 'Assign roles',
-    ViewAllOrders: 'View all orders',
-    ManageOrders: 'Manage orders',
-    ManageOwnProfile: 'Manage profile',
-    ManageOwnCart: 'Manage cart',
-    PlaceOrders: 'Place orders',
-    ViewOwnOrders: 'View own orders',
-  }
-
-  return labels[permission] || permission
+  const key = `permission.${permission}`
+  return translate(key) === key ? permission : translate(key)
 }

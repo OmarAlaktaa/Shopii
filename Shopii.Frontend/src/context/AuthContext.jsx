@@ -12,6 +12,7 @@ import * as authService from '../services/auth/authService.js'
 import { getTokenExpiry, getTokenRole, isTokenExpired } from '../utils/token.js'
 import { hasPermission } from '../utils/authorization.js'
 import { useToast } from './ToastContext.jsx'
+import { translate } from '../services/localization/translator.js'
 
 const TOKEN_KEY = 'shopii.auth.token'
 const AuthContext = createContext(null)
@@ -109,7 +110,7 @@ export function AuthProvider({ children }) {
     function handleExpired() {
       if (!sessionReady.current || statusRef.current !== 'authenticated') return
       clearSession()
-      pushToast('Your session expired. Sign in again to continue.', 'error')
+      pushToast(translate('api.error.sessionExpired'), 'error')
     }
     window.addEventListener(AUTH_EXPIRED_EVENT, handleExpired)
     return () => window.removeEventListener(AUTH_EXPIRED_EVENT, handleExpired)
@@ -119,7 +120,7 @@ export function AuthProvider({ children }) {
     async (email, password) => {
       const result = await authService.login(email, password)
       const nextToken = result?.token
-      if (!nextToken) throw new Error('The API did not return a session token.')
+      if (!nextToken) throw new Error(translate('api.error.noToken'))
 
       setAuthToken(nextToken)
       try {

@@ -16,6 +16,8 @@ import { Pagination } from '../../components/common/Pagination.jsx'
 import { EmptyState, ErrorState } from '../../components/common/States.jsx'
 import { Skeleton } from '../../components/common/Skeleton.jsx'
 import { Spinner } from '../../components/common/Spinner.jsx'
+import { useLanguage } from '../../context/LanguageContext.jsx'
+import { translate } from '../../services/localization/translator.js'
 
 const FETCH_PAGE_SIZE = 100
 const PAGE_SIZE = 10
@@ -30,10 +32,10 @@ const EMPTY_FORM = {
 }
 
 const SEARCH_FIELDS = [
-  { value: 'name', label: 'Name' },
-  { value: 'productId', label: 'Product ID' },
-  { value: 'brand', label: 'Brand' },
-  { value: 'category', label: 'Category' },
+  { value: 'name', get label() { return translate('admin.products.name') } },
+  { value: 'productId', get label() { return translate('admin.products.searchField.id') } },
+  { value: 'brand', get label() { return translate('admin.products.brand') } },
+  { value: 'category', get label() { return translate('admin.products.category') } },
 ]
 
 function normalizePaged(data) {
@@ -41,16 +43,18 @@ function normalizePaged(data) {
 }
 
 function normalizeBrand(brand) {
+
   return {
     brandId: Number(brand?.brandId ?? brand?.id ?? 0),
-    name: brand?.name ?? brand?.brandName ?? 'Unnamed brand',
+    name: brand?.name ?? brand?.brandName ?? translate('admin.products.unnamedBrand'),
   }
 }
 
 function normalizeCategory(category) {
+
   return {
     categoryId: Number(category?.categoryId ?? category?.id ?? 0),
-    name: category?.name ?? category?.title ?? 'Unnamed category',
+    name: category?.name ?? category?.title ?? translate('admin.products.unnamedCategory'),
   }
 }
 
@@ -70,12 +74,13 @@ function sameForm(a, b) {
 }
 
 function validateForm(form) {
-  if (!form.name.trim()) return 'Product name is required.'
-  if (!form.brandId) return 'Brand is required.'
-  if (!form.categoryId) return 'Category is required.'
-  if (form.costPrice === '' || Number(form.costPrice) < 0) return 'Cost price must be zero or more.'
-  if (form.soldPrice === '' || Number(form.soldPrice) < 0) return 'Sold price must be zero or more.'
-  if (!form.description.trim()) return 'Description is required.'
+
+  if (!form.name.trim()) return translate('admin.products.validation.name')
+  if (!form.brandId) return translate('admin.products.validation.brand')
+  if (!form.categoryId) return translate('admin.products.validation.category')
+  if (form.costPrice === '' || Number(form.costPrice) < 0) return translate('admin.products.validation.cost')
+  if (form.soldPrice === '' || Number(form.soldPrice) < 0) return translate('admin.products.validation.sold')
+  if (!form.description.trim()) return translate('admin.products.validation.description')
   return ''
 }
 
@@ -88,7 +93,9 @@ function matchesProduct(product, field, query) {
 }
 
 export function AdminProductsPage() {
-  useDocumentTitle('Manage products')
+  const { t } = useLanguage()
+
+  useDocumentTitle(t('admin.products.doc.title'))
   const { pushToast } = useToast()
   const [page, setPage] = useState(1)
   const [data, setData] = useState(null)
@@ -167,7 +174,7 @@ export function AdminProductsPage() {
       })
       .catch((caught) => {
         if (caught?.name === 'AbortError') return
-        setLookupError(caught.message || 'Brands or categories could not be loaded.')
+        setLookupError(caught.message || translate('admin.products.toast.lookupError'))
       })
 
     return () => controller.abort()
@@ -228,6 +235,7 @@ export function AdminProductsPage() {
   const isSaving = busyKey === 'create' || busyKey.startsWith('update:')
 
   async function handleSubmit(event) {
+
     event.preventDefault()
     if (!isDirty || isSaving) return
     const message = validateForm(form)
@@ -250,32 +258,33 @@ export function AdminProductsPage() {
     try {
       if (creating) {
         await createProduct(payload)
-        pushToast('Product created.', 'success')
+        pushToast(translate('admin.products.toast.created'), 'success')
       } else {
         await updateProduct(editingId, payload)
-        pushToast('Product updated.', 'success')
+        pushToast(translate('admin.products.toast.updated'), 'success')
       }
       closeForm()
       setReloadKey((key) => key + 1)
     } catch (caught) {
-      setFormError(caught.message || 'The product could not be saved.')
+      setFormError(caught.message || translate('admin.products.toast.saveError'))
     } finally {
       setBusyKey('')
     }
   }
 
   async function handleDelete(product) {
-    const confirmed = window.confirm(`Delete ${product.name}? This cannot be undone.`)
+
+    const confirmed = window.confirm(t('admin.products.confirmDelete', { name: product.name }))
     if (!confirmed) return
 
     setBusyKey(`delete:${product.productId}`)
     try {
       await deleteProduct(product.productId)
-      pushToast('Product deleted.', 'success')
+      pushToast(translate('admin.products.toast.deleted'), 'success')
       if (editingId === product.productId) closeForm()
       setReloadKey((key) => key + 1)
     } catch (caught) {
-      pushToast(caught.message || 'The product could not be deleted.', 'error')
+      pushToast(caught.message || translate('admin.products.toast.deleteError'), 'error')
     } finally {
       setBusyKey('')
     }
@@ -287,46 +296,46 @@ export function AdminProductsPage() {
     <section className="admin-section">
       <div className="admin-section__head">
         <div>
-          <p className="eyebrow">Products</p>
-          <h2>Catalogue records</h2>
-          <p className="admin-muted">Create and update the product fields supported by the API.</p>
+          <p className="eyebrow">{t('admin.products.title')}</p>
+          <h2>{t('admin.products.eyebrow')}</h2>
+          <p className="admin-muted">{t('admin.products.lede')}</p>
         </div>
         <div className="admin-section__actions">
-          <p className="admin-muted">{status === 'success' ? `${filtered.length} of ${products.length}` : ' '}</p>
+          <p className="admin-muted">{status === 'success' ? t('admin.products.count', { shown: filtered.length, total: products.length }) : ' '}</p>
           <button type="button" className="btn btn--dark btn--small" onClick={openCreate}>
-            New product
+            {t('admin.products.new')}
           </button>
         </div>
       </div>
 
-      {lookupError ? <Notice tone="warning" title="Some options could not be loaded">{lookupError}</Notice> : null}
-      <Notice tone="info" title="Supported fields">
-        This form edits name, brand, category, prices, and description. Images, stock, materials, and ratings are not editable by the current product API.
+      {lookupError ? <Notice tone="warning" title={t('admin.products.lookupErrorTitle')}>{lookupError}</Notice> : null}
+      <Notice tone="info" title={t('admin.products.supportedTitle')}>
+        {t('admin.products.supportedBody')}
       </Notice>
 
       {showForm ? (
         <form className="admin-card admin-form" onSubmit={handleSubmit}>
           <div className="admin-section__head">
             <div>
-              <p className="eyebrow">{creating ? 'Create' : 'Edit'}</p>
-              <h3>{creating ? 'New product' : 'Edit product'}</h3>
+              <p className="eyebrow">{creating ? t('admin.products.formCreate') : t('admin.products.formEdit')}</p>
+              <h3>{creating ? t('admin.products.formNewTitle') : t('admin.products.formEditTitle')}</h3>
             </div>
-            <button type="button" className="link-button" onClick={closeForm}>Cancel</button>
+            <button type="button" className="link-button" onClick={closeForm}>{t('admin.products.cancel')}</button>
           </div>
 
-          {formError ? <Notice tone="error" title="Could not save product">{formError}</Notice> : null}
+          {formError ? <Notice tone="error" title={t('admin.products.saveErrorTitle')}>{formError}</Notice> : null}
 
           <div className="admin-form-grid">
             <label className="field">
-              <span className="field__label">Name</span>
+              <span className="field__label">{t('admin.products.name')}</span>
               <input className="input" value={form.name} onChange={(event) => updateForm({ name: event.target.value })} />
             </label>
 
             <label className="field">
-              <span className="field__label">Category</span>
+              <span className="field__label">{t('admin.products.category')}</span>
               <div className="select-wrap">
                 <select className="input select" value={form.categoryId} onChange={(event) => updateForm({ categoryId: event.target.value })}>
-                  <option value="">Select a category</option>
+                  <option value="">{t('admin.products.selectCategory')}</option>
                   {categories.map((category) => (
                     <option key={category.categoryId} value={category.categoryId}>{category.name}</option>
                   ))}
@@ -335,10 +344,10 @@ export function AdminProductsPage() {
             </label>
 
             <label className="field">
-              <span className="field__label">Brand</span>
+              <span className="field__label">{t('admin.products.brand')}</span>
               <div className="select-wrap">
                 <select className="input select" value={form.brandId} onChange={(event) => updateForm({ brandId: event.target.value })}>
-                  <option value="">Select a brand</option>
+                  <option value="">{t('admin.products.selectBrand')}</option>
                   {brandOptions.map((brand) => (
                     <option key={brand.brandId} value={brand.brandId}>{brand.name}</option>
                   ))}
@@ -347,24 +356,24 @@ export function AdminProductsPage() {
             </label>
 
             <label className="field">
-              <span className="field__label">Cost price</span>
+              <span className="field__label">{t('admin.products.costPrice')}</span>
               <input className="input" type="number" min="0" step="0.01" value={form.costPrice} onChange={(event) => updateForm({ costPrice: event.target.value })} />
             </label>
 
             <label className="field">
-              <span className="field__label">Sold price</span>
+              <span className="field__label">{t('admin.products.soldPrice')}</span>
               <input className="input" type="number" min="0" step="0.01" value={form.soldPrice} onChange={(event) => updateForm({ soldPrice: event.target.value })} />
             </label>
           </div>
 
           <label className="field">
-            <span className="field__label">Description</span>
+            <span className="field__label">{t('admin.products.description')}</span>
             <textarea className="input admin-textarea" rows="4" value={form.description} onChange={(event) => updateForm({ description: event.target.value })} />
           </label>
 
           <div className="admin-record__actions">
             <button type="submit" className="btn btn--dark btn--small" disabled={isSaving || !isDirty}>
-              {isSaving ? <><Spinner size="sm" /> Saving…</> : creating ? 'Create product' : 'Save changes'}
+              {isSaving ? <><Spinner size="sm" /> {t('admin.products.saving')}</> : creating ? t('admin.products.create') : t('admin.products.saveChanges')}
             </button>
           </div>
         </form>
@@ -372,7 +381,7 @@ export function AdminProductsPage() {
 
       <div className="admin-toolbar">
         <label className="field admin-toolbar__search">
-          <span className="field__label">Search products</span>
+          <span className="field__label">{t('admin.products.searchAria')}</span>
           <input
             className="input"
             type="search"
@@ -381,11 +390,11 @@ export function AdminProductsPage() {
               setSearch(event.target.value)
               setPage(1)
             }}
-            placeholder="Type to filter..."
+            placeholder={t('admin.products.searchPlaceholder')}
           />
         </label>
         <label className="field admin-toolbar__field">
-          <span className="field__label">Search by</span>
+          <span className="field__label">{t('admin.products.searchBy')}</span>
           <div className="select-wrap">
             <select
               className="input select"
@@ -403,7 +412,7 @@ export function AdminProductsPage() {
         </label>
         {search ? (
           <button type="button" className="btn btn--outline btn--small admin-toolbar__clear" onClick={() => { setSearch(''); setPage(1) }}>
-            Clear
+            {t('common.clear')}
           </button>
         ) : null}
       </div>
@@ -415,15 +424,15 @@ export function AdminProductsPage() {
       ) : null}
 
       {status === 'error' ? (
-        <ErrorState title="Products could not be loaded" message={error?.message} onRetry={reload} />
+        <ErrorState title={t('admin.products.errorTitle')} message={error?.message} onRetry={reload} />
       ) : null}
 
       {status === 'success' && products.length === 0 ? (
-        <EmptyState icon="package" title="No products found." message="Create a product to add it to the catalogue." />
+        <EmptyState icon="package" title={t('admin.products.emptyTitle')} message={t('admin.products.emptyBody')} />
       ) : null}
 
       {status === 'success' && products.length > 0 && filtered.length === 0 ? (
-        <EmptyState icon="search" title="No matching products." message="Try a different search term or search field." />
+        <EmptyState icon="search" title={t('admin.products.noMatchTitle')} message={t('admin.products.noMatchBody')} />
       ) : null}
 
       {status === 'success' && visibleProducts.length > 0 ? (
@@ -434,17 +443,17 @@ export function AdminProductsPage() {
               <article key={product.productId} className="admin-record">
                 <div className="admin-record__main">
                   <div>
-                    <p className="eyebrow">{product.brandName || 'Brand'} · {product.categoryName || 'Category'}</p>
+                    <p className="eyebrow">{product.brandName || t('admin.products.brand')} · {product.categoryName || t('admin.products.category')}</p>
                     <h3 className="admin-record__title">{product.name}</h3>
                     <p className="admin-muted">
-                      {formatCurrency(product.soldPrice ?? 0)} · Cost {formatCurrency(product.costPrice ?? 0)}
+                      {t('admin.products.prices', { price: formatCurrency(product.soldPrice ?? 0), cost: formatCurrency(product.costPrice ?? 0) })}
                     </p>
                     <p className="admin-record__id mono">{product.productId}</p>
                   </div>
                   <div className="admin-record__actions">
-                    <button type="button" className="btn btn--outline btn--small" onClick={() => openEdit(product)}>Edit</button>
+                    <button type="button" className="btn btn--outline btn--small" onClick={() => openEdit(product)}>{t('admin.products.formEdit')}</button>
                     <button type="button" className="btn btn--outline btn--small" disabled={deleting} onClick={() => handleDelete(product)}>
-                      {deleting ? <><Spinner size="sm" /> Deleting…</> : 'Delete'}
+                      {deleting ? <><Spinner size="sm" /> {t('admin.products.deleting')}</> : t('admin.products.delete')}
                     </button>
                   </div>
                 </div>
@@ -455,7 +464,7 @@ export function AdminProductsPage() {
       ) : null}
 
       {status === 'success' && paged.totalPages > 1 ? (
-        <Pagination page={paged.page} totalPages={paged.totalPages} onPageChange={goToPage} label="Product pages" />
+        <Pagination page={paged.page} totalPages={paged.totalPages} onPageChange={goToPage} label={t('admin.products.pagination')} />
       ) : null}
     </section>
   )

@@ -1,71 +1,91 @@
-const currency = new Intl.NumberFormat('en-US', {
-  style: 'currency',
-  currency: 'USD',
-  minimumFractionDigits: 2,
-})
+import { translate } from "../services/localization/translator.js";
 
-const shortDate = new Intl.DateTimeFormat('en-US', {
-  month: 'short',
-  day: 'numeric',
-  year: 'numeric',
-})
+let activeLocale = "en-US";
+let formatters = null;
 
-const longDate = new Intl.DateTimeFormat('en-US', {
-  weekday: 'short',
-  month: 'long',
-  day: 'numeric',
-  year: 'numeric',
-})
+export function setFormatLocale(code) {
+  activeLocale = code === "ar" ? "ar-u-nu-latn" : "en-US";
+  formatters = null;
+}
 
-const clock = new Intl.DateTimeFormat('en-US', {
-  hour: 'numeric',
-  minute: '2-digit',
-})
+function getFormatters() {
+  if (!formatters) {
+    formatters = {
+      currency: new Intl.NumberFormat(activeLocale, {
+        style: "currency",
+        currency: "USD",
+        minimumFractionDigits: 2,
+      }),
+      shortDate: new Intl.DateTimeFormat(activeLocale, {
+        month: "short",
+        day: "numeric",
+        year: "numeric",
+      }),
+      longDate: new Intl.DateTimeFormat(activeLocale, {
+        weekday: "short",
+        month: "long",
+        day: "numeric",
+        year: "numeric",
+      }),
+      clock: new Intl.DateTimeFormat(activeLocale, {
+        hour: "numeric",
+        minute: "2-digit",
+      }),
+    };
+  }
+  return formatters;
+}
+
+function missingValue() {
+  return translate("common.emDash");
+}
 
 export function formatCurrency(value) {
-  const number = Number(value)
-  return currency.format(Number.isFinite(number) ? number : 0)
+  const number = Number(value);
+  return getFormatters().currency.format(Number.isFinite(number) ? number : 0);
 }
 
 export function formatDate(value) {
-  if (!value) return '—'
-  const date = new Date(value)
-  return Number.isNaN(date.getTime()) ? '—' : shortDate.format(date)
+  if (!value) return missingValue();
+  const date = new Date(value);
+  return Number.isNaN(date.getTime())
+    ? missingValue()
+    : getFormatters().shortDate.format(date);
 }
 
 export function formatLongDate(value) {
-  if (!value) return '—'
-  const date = new Date(value)
-  return Number.isNaN(date.getTime()) ? '—' : longDate.format(date)
+  if (!value) return missingValue();
+  const date = new Date(value);
+  return Number.isNaN(date.getTime())
+    ? missingValue()
+    : getFormatters().longDate.format(date);
 }
 
 export function formatTime(value) {
-  if (!value) return '—'
-  const date = new Date(value)
-  return Number.isNaN(date.getTime()) ? '—' : clock.format(date)
+  if (!value) return missingValue();
+  const date = new Date(value);
+  return Number.isNaN(date.getTime())
+    ? missingValue()
+    : getFormatters().clock.format(date);
 }
 
 export function formatOrderNumber(value) {
-  if (!value) return '—'
-  const compact = String(value).replaceAll('-', '').toUpperCase()
-  return `#${compact.slice(0, 8)}`
-}
-
-export function pluralize(count, singular, plural = `${singular}s`) {
-  return `${count} ${count === 1 ? singular : plural}`
+  if (!value) return missingValue();
+  const compact = String(value).replaceAll("-", "").toUpperCase();
+  return `#${compact.slice(0, 8)}`;
 }
 
 export function initialsFromEmail(email) {
-  if (!email) return 'S'
-  return email.trim().charAt(0).toUpperCase()
+  if (!email) return "S";
+  return email.trim().charAt(0).toUpperCase();
 }
 
 export function clamp(value, min, max) {
-  return Math.min(Math.max(value, min), max)
+  return Math.min(Math.max(value, min), max);
 }
 
-export function safeInternalPath(value, fallback = '/') {
-  if (typeof value !== 'string') return fallback
-  if (!value.startsWith('/') || value.startsWith('//')) return fallback
-  return value
+export function safeInternalPath(value, fallback = "/") {
+  if (typeof value !== "string") return fallback;
+  if (!value.startsWith("/") || value.startsWith("//")) return fallback;
+  return value;
 }

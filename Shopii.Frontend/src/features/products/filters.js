@@ -1,4 +1,5 @@
 import { CATEGORY_SEARCH_TERMS, SORT_OPTIONS } from './filterOptions.js'
+import { translate } from '../../services/localization/translator.js'
 
 export const PAGE_SIZE = 9
 
@@ -51,10 +52,10 @@ export function countActiveFilters(filters) {
 
 export function priceLabel(filters) {
   if (filters.min !== null && filters.max !== null) {
-    return `$${filters.min} – $${filters.max}`
+    return translate('catalog.priceBetween', { min: filters.min, max: filters.max })
   }
-  if (filters.min !== null) return `$${filters.min} +`
-  if (filters.max !== null) return `Under $${filters.max}`
+  if (filters.min !== null) return translate('catalog.priceFrom', { min: filters.min })
+  if (filters.max !== null) return translate('catalog.priceUnder', { max: filters.max })
   return null
 }
 

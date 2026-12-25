@@ -1,13 +1,15 @@
 import { clamp } from '../../utils/format.js'
+import { useLanguage } from '../../context/LanguageContext.jsx'
 
 const STAR_COUNT = 5
 
 export function Stars({ rating = 0, count, size = 11, showValue = false }) {
+  const { t } = useLanguage()
   const percent = clamp((Number(rating) / 5) * 100, 0, 100)
   const label =
     typeof count === 'number'
-      ? `Rated ${Number(rating).toFixed(1)} out of 5 from ${count} demo reviews`
-      : `Rated ${Number(rating).toFixed(1)} out of 5`
+      ? t('common.stars.withCount', { rating: Number(rating).toFixed(1), count })
+      : t('common.stars.simple', { rating: Number(rating).toFixed(1) })
 
   return (
     <span className="stars" role="img" aria-label={label}>

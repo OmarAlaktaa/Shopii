@@ -3,8 +3,11 @@ import { formatCurrency } from '../../utils/format.js'
 import { ProductImage } from './ProductImage.jsx'
 import { Stars } from './Stars.jsx'
 import { Price } from './Price.jsx'
+import { useLanguage } from '../../context/LanguageContext.jsx'
 
 export function ProductCard({ product, priority = false, index }) {
+  const { t } = useLanguage()
+
   const { meta, category } = product
   const price = Number(product.soldPrice ?? meta.price)
   const lowStock = meta.stock > 0 && meta.stock <= 5
@@ -12,19 +15,23 @@ export function ProductCard({ product, priority = false, index }) {
 
   return (
     <article className="product-card">
-      <Link className="product-card__media" to={href} aria-label={`${product.name}, ${formatCurrency(price)}`}>
+      <Link
+        className="product-card__media"
+        to={href}
+        aria-label={t('common.productCard.aria', { name: product.name, price: formatCurrency(price) })}
+      >
         <ProductImage
           src={meta.images[0]}
-          alt={`${product.name} by ${meta.brandName}`}
+          alt={t('common.productCard.alt', { name: product.name, brand: meta.brandName })}
           className="product-card__image"
           priority={priority}
         />
         <span className="product-card__flags">
-          {lowStock ? <span className="flag flag--stock">Only {meta.stock} left</span> : null}
-          {meta.discount > 0 ? <span className="flag flag--discount">−{meta.discount}%</span> : null}
+          {lowStock ? <span className="flag flag--stock">{t('common.productCard.lowStock', { count: meta.stock })}</span> : null}
+          {meta.discount > 0 ? <span className="flag flag--discount">{t('common.discount', { discount: meta.discount })}</span> : null}
         </span>
         <span className="product-card__view" aria-hidden="true">
-          View <span>↗</span>
+          {t('common.view')} <span>↗</span>
         </span>
       </Link>
 

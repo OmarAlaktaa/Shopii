@@ -1,26 +1,37 @@
 import { useMemo, useState } from 'react'
 import { ProductImage } from '../../components/common/ProductImage.jsx'
+import { useLanguage } from '../../context/LanguageContext.jsx'
 
-function buildViews(images, name) {
+function buildViews(images, name, t) {
   if (!images?.length) {
-    return [{ src: null, mode: 'full', label: 'Full view', alt: name }]
+    return [{ src: null, mode: 'full', label: t('gallery.full'), alt: name }]
   }
 
   if (images.length >= 3) {
     return images.map((src, index) => ({
       src,
       mode: 'full',
-      label: `View ${index + 1}`,
-      alt: `${name}, view ${index + 1}`,
+      label: t('gallery.view', { number: index + 1 }),
+      alt: t('gallery.alt.view', { name, number: index + 1 }),
     }))
   }
 
   const views = [
-    { src: images[0], mode: 'full', label: 'Full view', alt: `${name}, full view` },
+    {
+      src: images[0],
+      mode: 'full',
+      label: t('gallery.full'),
+      alt: t('gallery.alt.full', { name }),
+    },
   ]
 
   if (images[1]) {
-    views.push({ src: images[1], mode: 'full', label: 'Second view', alt: `${name}, second view` })
+    views.push({
+      src: images[1],
+      mode: 'full',
+      label: t('gallery.second'),
+      alt: t('gallery.alt.second', { name }),
+    })
   }
 
   // A single source image still deserves a gallery: present intentional crops
@@ -28,21 +39,22 @@ function buildViews(images, name) {
   views.push({
     src: images[0],
     mode: 'detail',
-    label: 'Detail',
-    alt: `${name}, detail view`,
+    label: t('gallery.detail'),
+    alt: t('gallery.alt.detail', { name }),
   })
   views.push({
     src: images[0],
     mode: 'close',
-    label: 'Close up',
-    alt: `${name}, close-up view`,
+    label: t('gallery.closeUp'),
+    alt: t('gallery.alt.closeUp', { name }),
   })
 
   return views.slice(0, 3)
 }
 
 export function ProductGallery({ images, name }) {
-  const views = useMemo(() => buildViews(images, name), [images, name])
+  const { t } = useLanguage()
+  const views = useMemo(() => buildViews(images, name, t), [images, name, t])
   const [activeIndex, setActiveIndex] = useState(0)
 
   const active = views[activeIndex] ?? views[0]
@@ -61,14 +73,14 @@ export function ProductGallery({ images, name }) {
         </span>
       </div>
 
-      <div className="gallery__thumbs" role="group" aria-label="Product images">
+      <div className="gallery__thumbs" role="group" aria-label={t('gallery.aria')}>
         {views.map((view, index) => (
           <button
             key={`${view.label}-${index}`}
             type="button"
             className={`gallery__thumb ${index === activeIndex ? 'is-active' : ''}`.trim()}
             onClick={() => setActiveIndex(index)}
-            aria-label={`Show ${view.label.toLowerCase()}`}
+            aria-label={t('gallery.show', { label: view.label.toLowerCase() })}
             aria-pressed={index === activeIndex}
           >
             <span className={`gallery__thumb-frame gallery__thumb-frame--${view.mode}`}>

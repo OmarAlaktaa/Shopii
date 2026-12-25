@@ -21,6 +21,24 @@ dotnet run --project Shopii.API
 
 Swagger is available at `/swagger` in the Development environment.
 
+## Localization labels
+
+The API serves the storefront's UI labels from embedded JSON resources under
+`Shopii.API/Resources/Labels/` (`en.json` and `ar.json`):
+
+- `GET /api/languages` — supported languages (`en`, `ar`) with native names and
+  text direction (`ltr`, `rtl`).
+- `GET /api/labels?lang=en` (or `ar`) — flat key/value dictionary of UI labels.
+  An unsupported `lang` returns HTTP 400.
+
+`Shopii.API/Services/LabelCatalog.cs` loads and caches both dictionaries once as
+a singleton registered in `Program.cs`. The two files must keep the same keys
+and the same `{placeholder}` names; `LabelCatalogTests` verifies this.
+
+Only frontend-owned interface labels are localized. Product, category, brand,
+and payment content stored in SQLite, as well as server-side validation and
+exception messages, remain in English.
+
 ## Logging & audit trail
 
 The API uses Serilog for diagnostics and a separate SQLite audit table for

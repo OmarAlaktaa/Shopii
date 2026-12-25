@@ -1,4 +1,5 @@
 import { Link } from 'react-router-dom'
+import { useLanguage } from '../../context/LanguageContext.jsx'
 
 export function PageIntro({ eyebrow, title, lede, aside, children }) {
   return (
@@ -15,8 +16,10 @@ export function PageIntro({ eyebrow, title, lede, aside, children }) {
 }
 
 export function Breadcrumbs({ items }) {
+  const { t } = useLanguage()
+
   return (
-    <nav className="breadcrumbs" aria-label="Breadcrumb">
+    <nav className="breadcrumbs" aria-label={t('common.breadcrumb')}>
       <ol>
         {items.map((item, index) => {
           const isLast = index === items.length - 1

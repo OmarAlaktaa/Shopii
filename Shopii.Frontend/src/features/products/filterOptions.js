@@ -1,18 +1,20 @@
+import { translate } from "../../services/localization/translator.js";
+
 // Storefront filter configuration. These are UI choices, not catalogue rows.
 export const SORT_OPTIONS = [
-  { value: "featured", label: "The edit" },
-  { value: "newest", label: "Newest" },
-  { value: "price-asc", label: "Price, low to high" },
-  { value: "price-desc", label: "Price, high to low" },
-  { value: "rating", label: "Top rated" },
-  { value: "name", label: "Name, A–Z" },
+  { value: "featured", get label() { return translate("catalog.sort.edit") } },
+  { value: "newest", get label() { return translate("catalog.sort.newest") } },
+  { value: "price-asc", get label() { return translate("catalog.sort.priceAsc") } },
+  { value: "price-desc", get label() { return translate("catalog.sort.priceDesc") } },
+  { value: "rating", get label() { return translate("catalog.sort.rating") } },
+  { value: "name", get label() { return translate("catalog.sort.name") } },
 ];
 
 export const PRICE_BANDS = [
-  { id: "under-25", label: "Under $25", min: "", max: "25" },
-  { id: "25-50", label: "$25 – $50", min: "25", max: "50" },
-  { id: "50-150", label: "$50 – $150", min: "50", max: "150" },
-  { id: "over-150", label: "$150 +", min: "150", max: "" },
+  { id: "under-25", get label() { return translate("catalog.band.under25") }, min: "", max: "25" },
+  { id: "25-50", get label() { return translate("catalog.band.25to50") }, min: "25", max: "50" },
+  { id: "50-150", get label() { return translate("catalog.band.50to150") }, min: "50", max: "150" },
+  { id: "over-150", get label() { return translate("catalog.band.over150") }, min: "150", max: "" },
 ];
 
 // Shopper vocabulary that is not in the API copy. Keyed by the category slug

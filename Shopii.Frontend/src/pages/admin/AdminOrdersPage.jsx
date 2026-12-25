@@ -10,29 +10,31 @@ import { EmptyState, ErrorState } from '../../components/common/States.jsx'
 import { Skeleton } from '../../components/common/Skeleton.jsx'
 import { Spinner } from '../../components/common/Spinner.jsx'
 import { StatusPill } from '../../components/common/StatusPill.jsx'
+import { useLanguage } from '../../context/LanguageContext.jsx'
+import { translate } from '../../services/localization/translator.js'
 
 const FETCH_PAGE_SIZE = 100
 const PAGE_SIZE = 10
 
 const ORDER_STATUS_OPTIONS = [
-  { id: 1, title: 'Pending' },
-  { id: 2, title: 'Confirmed' },
-  { id: 3, title: 'Processing' },
-  { id: 4, title: 'Packed' },
-  { id: 5, title: 'Shipped' },
-  { id: 6, title: 'Out for Delivery' },
-  { id: 7, title: 'Delivered' },
-  { id: 8, title: 'Cancelled' },
-  { id: 9, title: 'Returned' },
-  { id: 10, title: 'Refunded' },
-  { id: 11, title: 'Failed' },
+  { id: 1, title: 'Pending', key: 'admin.orders.status.Pending' },
+  { id: 2, title: 'Confirmed', key: 'admin.orders.status.Confirmed' },
+  { id: 3, title: 'Processing', key: 'admin.orders.status.Processing' },
+  { id: 4, title: 'Packed', key: 'admin.orders.status.Packed' },
+  { id: 5, title: 'Shipped', key: 'admin.orders.status.Shipped' },
+  { id: 6, title: 'Out for Delivery', key: 'admin.orders.status.OutOfDelivery' },
+  { id: 7, title: 'Delivered', key: 'admin.orders.status.Delivered' },
+  { id: 8, title: 'Cancelled', key: 'admin.orders.status.Cancelled' },
+  { id: 9, title: 'Returned', key: 'admin.orders.status.Returned' },
+  { id: 10, title: 'Refunded', key: 'admin.orders.status.Refunded' },
+  { id: 11, title: 'Failed', key: 'admin.orders.status.Failed' },
 ]
 
 const SEARCH_FIELDS = [
-  { value: 'orderId', label: 'Order ID' },
-  { value: 'userId', label: 'User ID' },
-  { value: 'status', label: 'Status' },
-  { value: 'date', label: 'Date' },
+  { value: 'orderId', key: 'admin.orders.searchField.id' },
+  { value: 'userId', key: 'admin.orders.searchField.userId' },
+  { value: 'status', key: 'admin.orders.searchField.status' },
+  { value: 'date', key: 'admin.orders.searchField.date' },
 ]
 
 function normalizePaged(data) {
@@ -52,7 +54,9 @@ function matchesOrder(order, field, query) {
 }
 
 export function AdminOrdersPage() {
-  useDocumentTitle('Manage orders')
+  const { t } = useLanguage()
+
+  useDocumentTitle(t('admin.orders.doc.title'))
   const { pushToast } = useToast()
   const [page, setPage] = useState(1)
   const [data, setData] = useState(null)
@@ -118,13 +122,14 @@ export function AdminOrdersPage() {
   }
 
   async function handleSave(order) {
+
     const orderStatusId = Number(draftStatus(order))
     if (!orderStatusId || !hasStatusChanged(order)) return
 
     setBusyId(order.orderId)
     try {
       await updateOrderStatus(order.orderId, orderStatusId)
-      pushToast('Order status updated.', 'success')
+      pushToast(translate('admin.orders.toast.updated'), 'success')
       setDrafts((current) => {
         const next = { ...current }
         delete next[order.orderId]
@@ -132,7 +137,7 @@ export function AdminOrdersPage() {
       })
       setReloadKey((key) => key + 1)
     } catch (caught) {
-      pushToast(caught.message || 'The order status could not be updated.', 'error')
+      pushToast(caught.message || translate('admin.orders.toast.error'), 'error')
     } finally {
       setBusyId('')
     }
@@ -142,20 +147,20 @@ export function AdminOrdersPage() {
     <section className="admin-section">
       <div className="admin-section__head">
         <div>
-          <p className="eyebrow">Orders</p>
-          <h2>All customer orders</h2>
-          <p className="admin-muted">Review orders across the shop and update their status.</p>
+          <p className="eyebrow">{t('admin.orders.title')}</p>
+          <h2>{t('admin.orders.eyebrow')}</h2>
+          <p className="admin-muted">{t('admin.orders.lede')}</p>
         </div>
-        <p className="admin-muted">{status === 'success' ? `${filtered.length} of ${orders.length}` : ' '}</p>
+        <p className="admin-muted">{status === 'success' ? t('admin.orders.count', { shown: filtered.length, total: orders.length }) : ' '}</p>
       </div>
 
-      <Notice tone="info" title="Status updates">
-        Status changes are applied immediately through the admin orders API.
+      <Notice tone="info" title={t('admin.orders.noticeTitle')}>
+        {t('admin.orders.noticeBody')}
       </Notice>
 
       <div className="admin-toolbar">
         <label className="field admin-toolbar__search">
-          <span className="field__label">Search orders</span>
+          <span className="field__label">{t('admin.orders.searchAria')}</span>
           <input
             className="input"
             type="search"
@@ -164,11 +169,11 @@ export function AdminOrdersPage() {
               setSearch(event.target.value)
               setPage(1)
             }}
-            placeholder="Type to filter..."
+            placeholder={t('admin.orders.searchPlaceholder')}
           />
         </label>
         <label className="field admin-toolbar__field">
-          <span className="field__label">Search by</span>
+          <span className="field__label">{t('admin.orders.searchBy')}</span>
           <div className="select-wrap">
             <select
               className="input select"
@@ -179,14 +184,14 @@ export function AdminOrdersPage() {
               }}
             >
               {SEARCH_FIELDS.map((field) => (
-                <option key={field.value} value={field.value}>{field.label}</option>
+                <option key={field.value} value={field.value}>{t(field.key)}</option>
               ))}
             </select>
           </div>
         </label>
         {search ? (
           <button type="button" className="btn btn--outline btn--small admin-toolbar__clear" onClick={() => { setSearch(''); setPage(1) }}>
-            Clear
+            {t('common.clear')}
           </button>
         ) : null}
       </div>
@@ -198,15 +203,15 @@ export function AdminOrdersPage() {
       ) : null}
 
       {status === 'error' ? (
-        <ErrorState title="Orders could not be loaded" message={error?.message} onRetry={reload} />
+        <ErrorState title={t('admin.orders.errorTitle')} message={error?.message} onRetry={reload} />
       ) : null}
 
       {status === 'success' && orders.length === 0 ? (
-        <EmptyState icon="package" title="No orders found." message="Orders placed by customers will appear here." />
+        <EmptyState icon="package" title={t('admin.orders.emptyTitle')} message={t('admin.orders.emptyBody')} />
       ) : null}
 
       {status === 'success' && orders.length > 0 && filtered.length === 0 ? (
-        <EmptyState icon="search" title="No matching orders." message="Try a different search term or search field." />
+        <EmptyState icon="search" title={t('admin.orders.noMatchTitle')} message={t('admin.orders.noMatchBody')} />
       ) : null}
 
       {status === 'success' && visibleOrders.length > 0 ? (
@@ -218,10 +223,10 @@ export function AdminOrdersPage() {
               <article key={order.orderId} className="admin-record">
                 <div className="admin-record__main">
                   <div>
-                    <p className="eyebrow">Order {formatOrderNumber(order.orderId)}</p>
+                    <p className="eyebrow">{t('admin.orders.order', { number: formatOrderNumber(order.orderId) })}</p>
                     <h3 className="admin-record__title">{formatCurrency(order.totalAmount ?? 0)}</h3>
                     <p className="admin-muted">
-                      {formatDate(order.createdAt)} · User <span className="mono">{order.userId}</span>
+                      {t('admin.orders.meta', { date: formatDate(order.createdAt), userId: order.userId })}
                     </p>
                   </div>
                   <div className="admin-record__status">
@@ -231,7 +236,7 @@ export function AdminOrdersPage() {
 
                 <div className="admin-record__grid">
                   <label className="field">
-                    <span className="field__label">Status</span>
+                    <span className="field__label">{t('admin.orders.searchField.status')}</span>
                     <div className="select-wrap">
                       <select
                         className="input select"
@@ -242,7 +247,7 @@ export function AdminOrdersPage() {
                       >
                         {ORDER_STATUS_OPTIONS.map((option) => (
                           <option key={option.id} value={option.id}>
-                            {option.title}
+                            {t(option.key)}
                           </option>
                         ))}
                       </select>
@@ -251,7 +256,7 @@ export function AdminOrdersPage() {
 
                   <div className="admin-record__actions">
                     <button type="button" className="btn btn--dark btn--small" disabled={busy || !changed} onClick={() => handleSave(order)}>
-                      {busy ? <><Spinner size="sm" /> Saving…</> : 'Update status'}
+                      {busy ? <><Spinner size="sm" /> {t('admin.orders.saving')}</> : t('admin.orders.updateStatus')}
                     </button>
                   </div>
                 </div>
@@ -262,7 +267,7 @@ export function AdminOrdersPage() {
       ) : null}
 
       {status === 'success' && paged.totalPages > 1 ? (
-        <Pagination page={paged.page} totalPages={paged.totalPages} onPageChange={goToPage} label="Order pages" />
+        <Pagination page={paged.page} totalPages={paged.totalPages} onPageChange={goToPage} label={t('admin.orders.pagination')} />
       ) : null}
     </section>
   )

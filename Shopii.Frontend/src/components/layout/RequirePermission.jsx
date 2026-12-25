@@ -3,15 +3,18 @@ import { useAuth } from '../../context/AuthContext.jsx'
 import { hasPermission } from '../../utils/authorization.js'
 import { AccessDeniedPage } from '../../pages/AccessDeniedPage.jsx'
 import { PageLoader } from '../common/Spinner.jsx'
+import { useLanguage } from '../../context/LanguageContext.jsx'
 
 export function RequirePermission({ permission, anyOf, children }) {
+  const { t } = useLanguage()
+
   const { isAuthenticated, isInitializing, user } = useAuth()
   const location = useLocation()
 
   if (isInitializing) {
     return (
       <div className="container protected-loader">
-        <PageLoader label="Checking your session" />
+        <PageLoader label={t('common.loading.session')} />
       </div>
     )
   }

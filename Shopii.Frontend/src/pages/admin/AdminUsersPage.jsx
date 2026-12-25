@@ -16,15 +16,17 @@ import { Pagination } from '../../components/common/Pagination.jsx'
 import { EmptyState, ErrorState } from '../../components/common/States.jsx'
 import { Skeleton } from '../../components/common/Skeleton.jsx'
 import { Spinner } from '../../components/common/Spinner.jsx'
+import { useLanguage } from '../../context/LanguageContext.jsx'
+import { translate } from '../../services/localization/translator.js'
 
 const FETCH_PAGE_SIZE = 100
 const PAGE_SIZE = 10
 
 const SEARCH_FIELDS = [
-  { value: 'email', label: 'Email' },
-  { value: 'userId', label: 'User ID' },
-  { value: 'role', label: 'Role' },
-  { value: 'verification', label: 'Verification' },
+  { value: 'email', get label() { return translate('admin.users.searchField.email') } },
+  { value: 'userId', get label() { return translate('admin.users.searchField.id') } },
+  { value: 'role', get label() { return translate('admin.users.searchField.role') } },
+  { value: 'verification', get label() { return translate('admin.users.searchField.verification') } },
 ]
 
 function normalizeUsers(data) {
@@ -43,7 +45,9 @@ function matchesUser(user, field, query) {
 }
 
 export function AdminUsersPage() {
-  useDocumentTitle('Manage users')
+  const { t } = useLanguage()
+
+  useDocumentTitle(t('admin.users.doc.title'))
   const { user: currentUser, refreshProfile } = useAuth()
   const { pushToast } = useToast()
   const [page, setPage] = useState(1)
@@ -138,6 +142,7 @@ export function AdminUsersPage() {
   }
 
   async function handleRoleSave(target) {
+
     const draft = draftFor(target)
     const roleId = Number(draft.roleId)
     if (!roleId || !hasRoleChanged(target, draft)) return
@@ -146,21 +151,22 @@ export function AdminUsersPage() {
     setBusyKey(`role:${target.userId}`)
     try {
       await changeUserRole(target.userId, roleId)
-      pushToast('Role updated.', 'success')
-      pushToast('That user must sign in again for the new role to take effect.', 'info')
+      pushToast(translate('admin.users.toast.role'), 'success')
+      pushToast(translate('admin.users.toast.roleNote'), 'info')
       setReloadKey((key) => key + 1)
     } catch (caught) {
-      pushToast(caught.message || 'The role could not be changed.', 'error')
+      pushToast(caught.message || translate('admin.users.toast.roleError'), 'error')
     } finally {
       setBusyKey('')
     }
   }
 
   async function handleDetailsSave(target) {
+
     const draft = draftFor(target)
     if (!hasDetailsChanged(target, draft)) return
     if (!draft.email?.trim()) {
-      pushToast('Email is required.', 'error')
+      pushToast(translate('admin.users.validation.email'), 'error')
       return
     }
 
@@ -171,32 +177,33 @@ export function AdminUsersPage() {
         isVerified: Boolean(draft.isVerified),
         password: draft.password || undefined,
       })
-      pushToast('User details updated.', 'success')
+      pushToast(translate('admin.users.toast.details'), 'success')
       if (target.userId === currentUser?.userId) {
         await refreshProfile().catch(() => {})
       }
       updateDraft(target.userId, { password: '' })
       setReloadKey((key) => key + 1)
     } catch (caught) {
-      pushToast(caught.message || 'The user could not be updated.', 'error')
+      pushToast(caught.message || translate('admin.users.toast.detailsError'), 'error')
     } finally {
       setBusyKey('')
     }
   }
 
   async function handleDelete(target) {
+
     if (target.userId === currentUser?.userId) return
     const label = target.email || target.userId
-    const confirmed = window.confirm(`Delete ${label}? This cannot be undone.`)
+    const confirmed = window.confirm(t('admin.users.confirmDelete', { label }))
     if (!confirmed) return
 
     setBusyKey(`delete:${target.userId}`)
     try {
       await deleteUser(target.userId)
-      pushToast('User deleted.', 'success')
+      pushToast(translate('admin.users.toast.deleted'), 'success')
       setReloadKey((key) => key + 1)
     } catch (caught) {
-      pushToast(caught.message || 'The user could not be deleted.', 'error')
+      pushToast(caught.message || translate('admin.users.toast.deleteError'), 'error')
     } finally {
       setBusyKey('')
     }
@@ -206,20 +213,20 @@ export function AdminUsersPage() {
     <section className="admin-section">
       <div className="admin-section__head">
         <div>
-          <p className="eyebrow">Users</p>
-          <h2>Accounts and roles</h2>
-          <p className="admin-muted">Assign roles by user ID. General account updates do not include role changes.</p>
+          <p className="eyebrow">{t('admin.users.title')}</p>
+          <h2>{t('admin.users.eyebrow')}</h2>
+          <p className="admin-muted">{t('admin.users.lede')}</p>
         </div>
-        <p className="admin-muted">{status === 'success' ? `${filtered.length} of ${users.length}` : ' '}</p>
+        <p className="admin-muted">{status === 'success' ? t('admin.users.count', { shown: filtered.length, total: users.length }) : ' '}</p>
       </div>
 
-      <Notice tone="info" title="Role changes need a fresh sign-in">
-        Role permissions are stored in the account, but the JWT role claim is only refreshed when the user signs in again.
+      <Notice tone="info" title={t('admin.users.noticeTitle')}>
+        {t('admin.users.noticeBody')}
       </Notice>
 
       <div className="admin-toolbar">
         <label className="field admin-toolbar__search">
-          <span className="field__label">Search users</span>
+          <span className="field__label">{t('admin.users.searchAria')}</span>
           <input
             className="input"
             type="search"
@@ -228,11 +235,11 @@ export function AdminUsersPage() {
               setSearch(event.target.value)
               setPage(1)
             }}
-            placeholder="Type to filter..."
+            placeholder={t('admin.users.searchPlaceholder')}
           />
         </label>
         <label className="field admin-toolbar__field">
-          <span className="field__label">Search by</span>
+          <span className="field__label">{t('admin.users.searchBy')}</span>
           <div className="select-wrap">
             <select
               className="input select"
@@ -250,7 +257,7 @@ export function AdminUsersPage() {
         </label>
         {search ? (
           <button type="button" className="btn btn--outline btn--small admin-toolbar__clear" onClick={() => { setSearch(''); setPage(1) }}>
-            Clear
+            {t('common.clear')}
           </button>
         ) : null}
       </div>
@@ -264,15 +271,15 @@ export function AdminUsersPage() {
       ) : null}
 
       {status === 'error' ? (
-        <ErrorState title="Users could not be loaded" message={error?.message} onRetry={reload} />
+        <ErrorState title={t('admin.users.errorTitle')} message={error?.message} onRetry={reload} />
       ) : null}
 
       {status === 'success' && users.length === 0 ? (
-        <EmptyState icon="user" title="No users found." message="Users will appear here once accounts exist." />
+        <EmptyState icon="user" title={t('admin.users.emptyTitle')} message={t('admin.users.emptyBody')} />
       ) : null}
 
       {status === 'success' && users.length > 0 && filtered.length === 0 ? (
-        <EmptyState icon="search" title="No matching users." message="Try a different search term or search field." />
+        <EmptyState icon="search" title={t('admin.users.noMatchTitle')} message={t('admin.users.noMatchBody')} />
       ) : null}
 
       {status === 'success' && visibleUsers.length > 0 ? (
@@ -289,23 +296,23 @@ export function AdminUsersPage() {
               <article key={entry.userId} className="admin-record">
                 <div className="admin-record__main">
                   <div>
-                    <p className="eyebrow">{isSelf ? 'Your account' : 'User'}</p>
+                    <p className="eyebrow">{isSelf ? t('admin.users.yourAccount') : t('admin.users.record')}</p>
                     <h3 className="admin-record__title">{entry.email}</h3>
                     <p className="admin-muted">
-                      {getRoleLabel(entry)} · {entry.isVerified ? 'Verified' : 'Unverified'} · Created {formatDate(entry.createdAt)}
+                      {getRoleLabel(entry)} · {entry.isVerified ? t('profile.verified') : t('profile.unverified')} · {t('admin.users.created', { date: formatDate(entry.createdAt) })}
                     </p>
                     <p className="admin-record__id mono">{entry.userId}</p>
                   </div>
                   <div className="admin-record__status">
                     <span className={`status-pill ${entry.isVerified ? 'is-progress' : 'is-pending'}`.trim()}>
-                      {entry.isVerified ? 'Verified' : 'Unverified'}
+                      {entry.isVerified ? t('profile.verified') : t('profile.unverified')}
                     </span>
                   </div>
                 </div>
 
                 <div className="admin-record__grid">
                   <label className="field">
-                    <span className="field__label">Role</span>
+                    <span className="field__label">{t('admin.users.searchField.role')}</span>
                     <div className="select-wrap">
                       <select
                         className="input select"
@@ -320,7 +327,7 @@ export function AdminUsersPage() {
                         ))}
                       </select>
                     </div>
-                    {isSelf ? <p className="field__hint">You can’t change your own role here.</p> : null}
+                    {isSelf ? <p className="field__hint">{t('admin.users.roleLocked')}</p> : null}
                   </label>
 
                   <div className="admin-record__actions">
@@ -330,7 +337,7 @@ export function AdminUsersPage() {
                       disabled={roleBusy || isSelf || !roleChanged}
                       onClick={() => handleRoleSave(entry)}
                     >
-                      {roleBusy ? <><Spinner size="sm" /> Saving…</> : 'Save role'}
+                      {roleBusy ? <><Spinner size="sm" /> {t('admin.users.saving')}</> : t('admin.users.saveRole')}
                     </button>
                     <button
                       type="button"
@@ -338,17 +345,17 @@ export function AdminUsersPage() {
                       disabled={deleteBusy || isSelf}
                       onClick={() => handleDelete(entry)}
                     >
-                      {deleteBusy ? <><Spinner size="sm" /> Deleting…</> : 'Delete user'}
+                      {deleteBusy ? <><Spinner size="sm" /> {t('admin.users.deleting')}</> : t('admin.users.delete')}
                     </button>
                   </div>
                 </div>
 
                 <details className="admin-details">
-                  <summary>Edit account details</summary>
+                  <summary>{t('admin.users.editDetails')}</summary>
                   <div className="admin-details__body">
                     <div className="admin-form-grid">
                       <label className="field">
-                        <span className="field__label">Email</span>
+                        <span className="field__label">{t('admin.users.searchField.email')}</span>
                         <input
                           className="input"
                           type="email"
@@ -357,13 +364,13 @@ export function AdminUsersPage() {
                         />
                       </label>
                       <label className="field">
-                        <span className="field__label">New password</span>
+                        <span className="field__label">{t('admin.users.newPassword')}</span>
                         <input
                           className="input"
                           type="password"
                           value={draft.password}
                           onChange={(event) => updateDraft(entry.userId, { password: event.target.value })}
-                          placeholder="Leave blank to keep current password"
+                          placeholder={t('admin.users.passwordHint')}
                         />
                       </label>
                       <label className="admin-check">
@@ -372,7 +379,7 @@ export function AdminUsersPage() {
                           checked={Boolean(draft.isVerified)}
                           onChange={(event) => updateDraft(entry.userId, { isVerified: event.target.checked })}
                         />
-                        <span>Account verified</span>
+                        <span>{t('admin.users.verifiedCheckbox')}</span>
                       </label>
                     </div>
                     <div className="admin-record__actions">
@@ -382,7 +389,7 @@ export function AdminUsersPage() {
                         disabled={detailsBusy || !detailsChanged}
                         onClick={() => handleDetailsSave(entry)}
                       >
-                        {detailsBusy ? <><Spinner size="sm" /> Saving…</> : 'Save details'}
+                        {detailsBusy ? <><Spinner size="sm" /> {t('admin.users.saving')}</> : t('admin.users.saveDetails')}
                       </button>
                     </div>
                   </div>
@@ -394,7 +401,7 @@ export function AdminUsersPage() {
       ) : null}
 
       {status === 'success' && paged.totalPages > 1 ? (
-        <Pagination page={paged.page} totalPages={paged.totalPages} onPageChange={goToPage} label="Users pages" />
+        <Pagination page={paged.page} totalPages={paged.totalPages} onPageChange={goToPage} label={t('admin.users.pagination')} />
       ) : null}
     </section>
   )

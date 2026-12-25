@@ -1,3 +1,4 @@
+import { useLanguage } from '../../context/LanguageContext.jsx'
 export function Skeleton({ className = '', style }) {
   return <span className={`skeleton ${className}`.trim()} style={style} aria-hidden="true" />
 }
@@ -16,8 +17,10 @@ export function ProductCardSkeleton() {
 }
 
 export function ProductGridSkeleton({ count = 9 }) {
+  const { t } = useLanguage()
+
   return (
-    <div className="product-grid" aria-busy="true" aria-label="Loading products">
+    <div className="product-grid" aria-busy="true" aria-label={t('common.loading.products')}>
       {Array.from({ length: count }, (_, index) => (
         <ProductCardSkeleton key={index} />
       ))}

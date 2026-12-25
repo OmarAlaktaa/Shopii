@@ -7,8 +7,11 @@ import { useCatalog } from "../../features/products/useCatalog.js";
 import { canAccessManagement } from "../../utils/authorization.js";
 import { Icon } from "../common/Icon.jsx";
 import { Logo } from "../common/Logo.jsx";
+import { useLanguage } from '../../context/LanguageContext.jsx'
 
 export function MobileMenu() {
+  const { t } = useLanguage()
+
   const dialogRef = useRef(null);
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
@@ -47,7 +50,7 @@ export function MobileMenu() {
         onClick={openMenu}
         aria-haspopup="dialog"
         aria-expanded={open}
-        aria-label="Open menu"
+        aria-label={t('mobileMenu.open')}
       >
         <Icon name="menu" size={20} />
       </button>
@@ -55,7 +58,7 @@ export function MobileMenu() {
       <dialog
         ref={dialogRef}
         className="mobile-menu"
-        aria-label="Shopii menu"
+        aria-label={t('mobileMenu.title')}
         onClose={() => setOpen(false)}
         onClick={handleDialogClick}
       >
@@ -66,7 +69,7 @@ export function MobileMenu() {
               type="button"
               className="icon-button"
               onClick={closeMenu}
-              aria-label="Close menu"
+              aria-label={t('mobileMenu.close')}
             >
               <Icon name="close" size={20} />
             </button>
@@ -82,28 +85,28 @@ export function MobileMenu() {
               type="search"
               value={query}
               onChange={(event) => setQuery(event.target.value)}
-              placeholder="Search the shop"
-              aria-label="Search products"
+              placeholder={t('mobileMenu.searchPlaceholder')}
+              aria-label={t('mobileMenu.searchAria')}
             />
-            <button type="submit" aria-label="Submit search">
+            <button type="submit" aria-label={t('mobileMenu.submitSearch')}>
               <Icon name="arrow-right" size={17} />
             </button>
           </form>
 
-          <nav className="mobile-menu__nav" aria-label="Main">
+          <nav className="mobile-menu__nav" aria-label={t('mobileMenu.navMain')}>
             <Link to="/shop" onClick={closeMenu}>
-              Shop all
+              {t('mobileMenu.shopAll')}
             </Link>
             <Link to="/shop?sort=newest" onClick={closeMenu}>
-              New in
+              {t('mobileMenu.newIn')}
             </Link>
             <Link to="/#standard" onClick={closeMenu}>
-              The standard
+              {t('mobileMenu.standard')}
             </Link>
           </nav>
 
           <div className="mobile-menu__departments">
-            <p className="eyebrow">Departments</p>
+            <p className="eyebrow">{t('mobileMenu.departments')}</p>
             <ul>
               {navCategories.map((category) => (
                 <li key={category.id}>
@@ -125,27 +128,27 @@ export function MobileMenu() {
               onClick={closeMenu}
             >
               <Icon name="user" size={18} />
-              {isAuthenticated ? user?.email || "Your account" : "Sign in"}
+              {isAuthenticated ? user?.email || t('mobileMenu.yourAccount') : t('mobileMenu.signIn')}
             </Link>
             {showManagement ? (
               <Link to="/admin" onClick={closeMenu}>
                 <Icon name="grid" size={18} />
-                Management
+                {t('mobileMenu.management')}
               </Link>
             ) : null}
             <Link to="/orders" onClick={closeMenu}>
               <Icon name="package" size={18} />
-              Orders
+              {t('mobileMenu.orders')}
             </Link>
             <Link to="/cart" onClick={closeMenu}>
               <Icon name="bag" size={18} />
-              Bag {itemCount > 0 ? `(${itemCount})` : ""}
+              {t('header.action.bag')} {itemCount > 0 ? `(${itemCount})` : ''}
             </Link>
           </div>
 
           <p className="mobile-menu__foot">
             {SITE.name} · {SITE.volume} · {SITE.season}
-            <span>A live API demo. No payment is taken.</span>
+            <span>{t('mobileMenu.footNote')}</span>
           </p>
         </div>
       </dialog>

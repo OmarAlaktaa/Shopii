@@ -3,7 +3,7 @@ import { useAuth } from '../context/AuthContext.jsx'
 import { useCart } from '../context/CartContext.jsx'
 import { useCatalog } from '../features/products/useCatalog.js'
 import { useDocumentTitle } from '../hooks/useDocumentTitle.js'
-import { formatCurrency, pluralize } from '../utils/format.js'
+import { formatCurrency } from '../utils/format.js'
 import { Icon } from '../components/common/Icon.jsx'
 import { PageIntro } from '../components/common/PageParts.jsx'
 import { ProductImage } from '../components/common/ProductImage.jsx'
@@ -11,9 +11,12 @@ import { QuantityStepper } from '../components/common/QuantityStepper.jsx'
 import { Skeleton } from '../components/common/Skeleton.jsx'
 import { Spinner } from '../components/common/Spinner.jsx'
 import { EmptyState, ErrorState } from '../components/common/States.jsx'
+import { useLanguage } from '../context/LanguageContext.jsx'
 
 export function CartPage() {
-  useDocumentTitle('Your bag')
+  const { t } = useLanguage()
+
+  useDocumentTitle(t('cart.doc.title'))
   const { isAuthenticated, isInitializing } = useAuth()
   const { productById } = useCatalog()
   const {
@@ -31,7 +34,7 @@ export function CartPage() {
   if (isInitializing) {
     return (
       <div className="container section">
-        <Spinner label="Checking your session" size="lg" />
+        <Spinner label={t('cart.sessionLoading')} size="lg" />
       </div>
     )
   }
@@ -40,25 +43,25 @@ export function CartPage() {
     return (
       <div className="container">
         <PageIntro
-          eyebrow="Your bag"
-          title="A bag that belongs to you."
-          lede="The Shopii bag is stored with your account by the API. Sign in to see what you have collected, change quantities, and check out."
+          eyebrow={t('cart.doc.title')}
+          title={t('cart.signInTitle')}
+          lede={t('cart.signInBody')}
         />
         <div className="signed-out-panel">
           <div className="signed-out-panel__mark" aria-hidden="true">
             <Icon name="bag" size={30} />
           </div>
           <div>
-            <h2>Your bag lives with your account.</h2>
+            <h2>{t('cart.signInPrompt')}</h2>
             <p>
-              Sign in to view your bag, update quantities, and check out.
+              {t('cart.signInHint')}
             </p>
             <div className="signed-out-panel__actions">
               <Link to="/login?returnTo=%2Fcart" className="btn btn--dark">
-                Sign in
+                {t('cart.signInAction')}
               </Link>
               <Link to="/register" className="btn btn--outline">
-                Create an account
+                {t('cart.createAccount')}
               </Link>
             </div>
           </div>
@@ -86,7 +89,7 @@ export function CartPage() {
     return (
       <div className="container section">
         <ErrorState
-          title="Your bag could not be loaded"
+          title={t('cart.errorTitle')}
           message={error?.message}
           onRetry={reload}
         />
@@ -99,14 +102,14 @@ export function CartPage() {
   if (items.length === 0) {
     return (
       <div className="container">
-        <PageIntro eyebrow="Your bag" title="Nothing in the bag. Yet." />
+        <PageIntro eyebrow={t('cart.doc.title')} title={t('cart.emptyTitle')} />
         <EmptyState
           icon="bag"
-          title="A good edit starts somewhere."
-          message="Browse the departments, add something you will actually use, and it will wait here for you."
+          title={t('cart.emptyLede')}
+          message={t('cart.emptyBody')}
           action={
             <Link to="/shop" className="btn btn--dark">
-              Shop the edit
+              {t('cart.shopEdit')}
             </Link>
           }
         />
@@ -117,12 +120,12 @@ export function CartPage() {
   return (
     <div className="container cart-page">
       <PageIntro
-        eyebrow="Your bag"
-        title="A few good things."
-        lede="Everything here is held against your account by the Shopii API. Quantities update immediately."
+        eyebrow={t('cart.doc.title')}
+        title={t('cart.heading')}
+        lede={t('cart.body')}
         aside={
           <div className="catalog-intro-aside">
-            <span className="eyebrow">In the bag</span>
+            <span className="eyebrow">{t('cart.inBag')}</span>
             <strong>{itemCount}</strong>
             <span>{itemCount === 1 ? 'object' : 'objects'}</span>
           </div>
@@ -130,7 +133,7 @@ export function CartPage() {
       />
 
       <div className="cart-layout">
-        <ul className="cart-lines" aria-label="Bag items">
+        <ul className="cart-lines" aria-label={t('cart.itemsAria')}>
           {items.map((item) => {
             const product = productById.get(item.productId)
             const meta = product?.meta ?? null
@@ -149,42 +152,41 @@ export function CartPage() {
           })}
         </ul>
 
-        <aside className="cart-summary" aria-label="Bag summary">
+        <aside className="cart-summary" aria-label={t('cart.summaryAria')}>
           <div className="cart-summary__head">
-            <h2>Summary</h2>
-            <span>{pluralize(itemCount, 'item')}</span>
+            <h2>{t('cart.summary')}</h2>
+            <span>{t('common.item', { count: itemCount })}</span>
           </div>
 
           <dl className="summary-lines">
             <div>
-              <dt>Subtotal</dt>
+              <dt>{t('cart.subtotal')}</dt>
               <dd>{formatCurrency(subtotal)}</dd>
             </div>
             <div>
-              <dt>Shipping</dt>
-              <dd className="summary-lines__muted">Not calculated</dd>
+              <dt>{t('cart.shipping')}</dt>
+              <dd className="summary-lines__muted">{t('common.notCalculated')}</dd>
             </div>
             <div>
-              <dt>Tax</dt>
-              <dd className="summary-lines__muted">Not calculated</dd>
+              <dt>{t('cart.tax')}</dt>
+              <dd className="summary-lines__muted">{t('common.notCalculated')}</dd>
             </div>
           </dl>
 
           <div className="summary-total">
-            <span>Total</span>
+            <span>{t('cart.total')}</span>
             <strong>{formatCurrency(subtotal)}</strong>
           </div>
 
           <Link to="/checkout" className="btn btn--dark btn--wide">
-            Continue to checkout
+            {t('cart.checkout')}
           </Link>
           <Link to="/shop" className="link-button cart-summary__continue">
-            Continue shopping
+            {t('cart.continue')}
           </Link>
 
           <p className="cart-summary__note">
-            <Icon name="info" size={14} /> The API totals the bag from current product prices.
-            Shipping and tax are not part of its model, and no payment is taken.
+            <Icon name="info" size={14} /> {t('cart.apiNote')}
           </p>
         </aside>
       </div>
@@ -193,6 +195,8 @@ export function CartPage() {
 }
 
 function CartLine({ item, meta, category, pending, onQuantity, onRemove }) {
+  const { t } = useLanguage()
+
   const max = Math.max(
     1,
     Math.min(10, meta ? Math.max(meta.stock, item.quantity) : item.quantity),
@@ -221,18 +225,18 @@ function CartLine({ item, meta, category, pending, onQuantity, onRemove }) {
         <div className="cart-line__head">
           <div>
             <p className="eyebrow">
-              {meta?.brandName ?? 'Shopii'} {category ? `· ${category.name}` : ''}
+              {meta?.brandName ?? t('common.brand')} {category ? `· ${category.name}` : ''}
             </p>
             <h2 className="cart-line__title">
               {href ? <Link to={href}>{item.productName}</Link> : item.productName}
             </h2>
             {meta && meta.stock <= 5 ? (
-              <p className="cart-line__stock">Only {meta.stock} left in stock</p>
+              <p className="cart-line__stock">{t('cart.lowStock', { count: meta.stock })}</p>
             ) : null}
           </div>
           <div className="cart-line__unit">
             <span>{formatCurrency(item.unitPrice)}</span>
-            <span>each</span>
+            <span>{t('common.each')}</span>
           </div>
         </div>
 
@@ -244,7 +248,7 @@ function CartLine({ item, meta, category, pending, onQuantity, onRemove }) {
               min={1}
               max={max}
               disabled={pending}
-              label={`Quantity for ${item.productName}`}
+              label={t('cart.quantityFor', { name: item.productName })}
             />
             <button
               type="button"
@@ -252,8 +256,8 @@ function CartLine({ item, meta, category, pending, onQuantity, onRemove }) {
               onClick={onRemove}
               disabled={pending}
             >
-              {pending ? <Spinner label="Updating" size="sm" /> : <Icon name="trash" size={15} />}
-              <span>Remove</span>
+              {pending ? <Spinner label={t('cart.updating')} size="sm" /> : <Icon name="trash" size={15} />}
+              <span>{t('cart.remove')}</span>
             </button>
           </div>
           <span className="cart-line__total">{formatCurrency(item.lineTotal)}</span>

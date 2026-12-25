@@ -9,11 +9,15 @@ import { PasswordField, TextField } from "../components/common/Field.jsx";
 import { Icon } from "../components/common/Icon.jsx";
 import { Notice, PageIntro } from "../components/common/PageParts.jsx";
 import { Spinner } from "../components/common/Spinner.jsx";
+import { useLanguage } from '../context/LanguageContext.jsx'
+import { translate } from '../services/localization/translator.js'
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 export function ProfilePage() {
-  useDocumentTitle("Your account");
+  const { t } = useLanguage()
+
+  useDocumentTitle(t('profile.doc.title'));
   const { user, updateProfile, signOut, expiresAt, roleMismatch, permissions } = useAuth();
   const { pushToast } = useToast();
 
@@ -27,23 +31,24 @@ export function ProfilePage() {
   if (!user) return null;
 
   const role = getRoleLabel(user);
-  const verification = user.isVerified ? "Verified" : "Unverified";
+  const verification = user.isVerified ? t('profile.verified') : t('profile.unverified');
   const expiresLabel = expiresAt
-    ? `${formatDate(expiresAt)} at ${formatTime(expiresAt)}`
-    : "Not available";
+    ? t('profile.session.expiresAt', { date: formatDate(expiresAt), time: formatTime(expiresAt) })
+    : t('common.notAvailable');
   const permissionSummary =
-    permissions.length > 0 ? permissions.map(formatPermissionLabel).join(" · ") : "Standard account access";
+    permissions.length > 0 ? permissions.map(formatPermissionLabel).join(" · ") : t('profile.facts.standardAccess');
 
   async function handleSubmit(event) {
+
     event.preventDefault();
     const nextErrors = {};
-    if (!email.trim()) nextErrors.email = "Enter an email address.";
+    if (!email.trim()) nextErrors.email = translate('profile.validation.emailRequired');
     else if (!EMAIL_PATTERN.test(email.trim()))
-      nextErrors.email = "Enter a valid email address.";
+      nextErrors.email = translate('profile.validation.emailInvalid');
     if (password && password.length < 8)
-      nextErrors.password = "Use at least 8 characters.";
+      nextErrors.password = translate('profile.validation.passwordShort');
     if (password !== confirm)
-      nextErrors.confirm = "The passwords do not match.";
+      nextErrors.confirm = translate('profile.validation.mismatch');
 
     setErrors(nextErrors);
     if (Object.keys(nextErrors).length > 0) return;
@@ -59,29 +64,30 @@ export function ProfilePage() {
       setPassword("");
       setConfirm("");
       pushToast(
-        password ? "Email and password updated." : "Your profile was updated.",
+        password ? t('profile.toast.password') : translate('profile.toast.profile'),
         "success",
       );
     } catch (caught) {
-      setFormError(caught.message || "The profile could not be updated.");
+      setFormError(caught.message || translate('profile.errorFallback'));
     } finally {
       setSaving(false);
     }
   }
 
   function handleSignOut() {
+
     // The protected layout owns the redirect. Clearing the session here sends
-    // the visitor to sign-in, where the "Signed out." toast confirms the action.
+    // the visitor to sign-in, where the translate('profile.toast.signedOut') toast confirms the action.
     signOut();
-    pushToast("Signed out.", "info");
+    pushToast(translate('profile.toast.signedOut'), "info");
   }
 
   return (
     <div className="container account-page">
       <PageIntro
-        eyebrow="Your account"
-        title="The person behind the bag."
-        lede="Keep the details the API knows about you up to date. There is no name, phone, or address on the account — the backend has no profile fields beyond email, role, and verification."
+        eyebrow={t('profile.doc.title')}
+        title={t('profile.title')}
+        lede={t('profile.lede')}
         aside={
           <div className="account-monogram" aria-hidden="true">
             {initialsFromEmail(user.email)}
@@ -91,24 +97,24 @@ export function ProfilePage() {
       />
 
       {roleMismatch ? (
-        <Notice tone="warning" title="Sign in again to refresh access">
-          Your account role was changed. Your current sign-in still uses the previous role until you sign in again.
+        <Notice tone="warning" title={t('profile.roleNoticeTitle')}>
+          {t('profile.roleNoticeBody')}
         </Notice>
       ) : null}
 
       <div className="account-layout">
         <section className="account-card">
           <div className="account-card__head">
-            <p className="eyebrow">Profile</p>
-            <h2>Account details</h2>
+            <p className="eyebrow">{t('profile.cardTitle')}</p>
+            <h2>{t('profile.cardHeading')}</h2>
             <p>
-              Update your email address and, if you’d like, set a new password. Leave the password fields blank to keep your current password.
+              {t('profile.cardBody')}
             </p>
           </div>
 
           <form className="auth-form" onSubmit={handleSubmit} noValidate>
             {formError ? (
-              <Notice tone="error" title="The profile could not be updated">
+              <Notice tone="error" title={t('profile.errorTitle')}>
                 {formError}
               </Notice>
             ) : null}
@@ -117,30 +123,30 @@ export function ProfilePage() {
               <TextField
                 id="profile-email"
                 name="email"
-                label="Email address"
+                label={t('profile.email')}
                 type="email"
                 autoComplete="email"
                 value={email}
                 onChange={(event) => setEmail(event.target.value)}
                 error={errors.email}
-                hint="This is also your sign-in address."
+                hint={t('profile.emailHint')}
               />
 
               <div className="field-grid field-grid--2">
                 <PasswordField
                   id="profile-password"
                   name="password"
-                  label="New password"
+                  label={t('profile.newPassword')}
                   autoComplete="new-password"
                   value={password}
                   onChange={(event) => setPassword(event.target.value)}
                   error={errors.password}
-                  hint="Leave blank to keep it."
+                  hint={t('profile.passwordHint')}
                 />
                 <PasswordField
                   id="profile-confirm"
                   name="confirm"
-                  label="Confirm new password"
+                  label={t('profile.confirmPassword')}
                   autoComplete="new-password"
                   value={confirm}
                   onChange={(event) => setConfirm(event.target.value)}
@@ -153,44 +159,44 @@ export function ProfilePage() {
               <button type="submit" className="btn btn--dark" disabled={saving}>
                 {saving ? (
                   <>
-                    <Spinner label="Saving profile" size="sm" /> Saving…
+                    <Spinner label={t('profile.savingLabel')} size="sm" /> {t('profile.saving')}
                   </>
                 ) : (
-                  "Update profile"
+                  t('profile.update')
                 )}
               </button>
               <Link to="/orders" className="text-link">
-                View orders <Icon name="arrow-right" size={15} />
+                {t('profile.viewOrders')} <Icon name="arrow-right" size={15} />
               </Link>
             </div>
           </form>
 
-          <Notice tone="info" title="A quick note">
-            Changing your password does not sign you out on this device. For security, choose a strong password you don’t use elsewhere.
+          <Notice tone="info" title={t('profile.noteTitle')}>
+            {t('profile.noteBody')}
           </Notice>
         </section>
 
         <aside className="account-sidebar">
           <div className="account-card account-card--session">
             <div className="account-card__head">
-              <p className="eyebrow">Session</p>
-              <h2>Signed in</h2>
+              <p className="eyebrow">{t('profile.session.title')}</p>
+              <h2>{t('profile.session.signedIn')}</h2>
             </div>
             <dl className="account-facts">
               <div>
-                <dt>Email</dt>
+                <dt>{t('profile.session.email')}</dt>
                 <dd>{user.email}</dd>
               </div>
               <div>
-                <dt>Token expires</dt>
+                <dt>{t('profile.session.expires')}</dt>
                 <dd>{expiresLabel}</dd>
               </div>
               <div>
-                <dt>Status</dt>
+                <dt>{t('profile.session.status')}</dt>
                 <dd>
                   <span className="account-status">
                     <span className="account-status__dot" aria-hidden="true" />
-                    Active
+                    {t('profile.session.active')}
                   </span>
                 </dd>
               </div>
@@ -200,38 +206,37 @@ export function ProfilePage() {
               className="btn btn--outline btn--wide"
               onClick={handleSignOut}
             >
-              <Icon name="logout" size={16} /> Sign out
+              <Icon name="logout" size={16} /> {t('profile.session.signOut')}
             </button>
             <p className="account-card__note">
-              Signing out clears the token from this browser. The bag and orders
-              stay with the account.
+              {t('profile.session.signOutNote')}
             </p>
           </div>
 
           <div className="account-card">
             <div className="account-card__head">
-              <p className="eyebrow">On record</p>
-              <h2>Account facts</h2>
+              <p className="eyebrow">{t('profile.facts.title')}</p>
+              <h2>{t('profile.facts.heading')}</h2>
             </div>
             <dl className="account-facts">
               <div>
-                <dt>Role</dt>
+                <dt>{t('profile.facts.role')}</dt>
                 <dd>{role}</dd>
               </div>
               <div>
-                <dt>Access</dt>
+                <dt>{t('profile.facts.access')}</dt>
                 <dd>{permissionSummary}</dd>
               </div>
               <div>
-                <dt>Verification</dt>
+                <dt>{t('profile.facts.verification')}</dt>
                 <dd>{verification}</dd>
               </div>
               <div>
-                <dt>Member since</dt>
+                <dt>{t('profile.facts.memberSince')}</dt>
                 <dd>{formatDate(user.createdAt)}</dd>
               </div>
               <div>
-                <dt>Account id</dt>
+                <dt>{t('profile.facts.id')}</dt>
                 <dd className="mono account-facts__id">{user.userId}</dd>
               </div>
             </dl>
@@ -239,23 +244,23 @@ export function ProfilePage() {
 
           <div className="account-card">
             <div className="account-card__head">
-              <p className="eyebrow">Shortcuts</p>
-              <h2>Keep going</h2>
+              <p className="eyebrow">{t('profile.shortcuts.title')}</p>
+              <h2>{t('profile.shortcuts.heading')}</h2>
             </div>
             <ul className="account-links">
               <li>
                 <Link to="/orders">
-                  Your orders <Icon name="arrow-right" size={15} />
+                  {t('profile.shortcuts.orders')} <Icon name="arrow-right" size={15} />
                 </Link>
               </li>
               <li>
                 <Link to="/cart">
-                  Your bag <Icon name="arrow-right" size={15} />
+                  {t('profile.shortcuts.bag')} <Icon name="arrow-right" size={15} />
                 </Link>
               </li>
               <li>
                 <Link to="/shop">
-                  The full edit <Icon name="arrow-right" size={15} />
+                  {t('profile.shortcuts.edit')} <Icon name="arrow-right" size={15} />
                 </Link>
               </li>
             </ul>
