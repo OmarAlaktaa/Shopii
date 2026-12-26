@@ -6,6 +6,8 @@ import { useToast } from '../context/ToastContext.jsx'
 import { useDocumentTitle } from '../hooks/useDocumentTitle.js'
 import { safeInternalPath } from '../utils/format.js'
 import { PasswordField, TextField } from '../components/common/Field.jsx'
+import { GoogleSignInButton } from '../components/common/GoogleSignInButton.jsx'
+import { describeGoogleError } from '../services/auth/googleIdentity.js'
 import { Spinner } from '../components/common/Spinner.jsx'
 import { PageLoader } from '../components/common/Spinner.jsx'
 import { Notice } from '../components/common/PageParts.jsx'
@@ -17,7 +19,7 @@ const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 export function LoginPage() {
   const { t } = useLanguage()
   useDocumentTitle(t('login.doc.title'))
-  const { signIn, isAuthenticated, isInitializing } = useAuth()
+  const { signIn, signInWithGoogle, isAuthenticated, isInitializing } = useAuth()
   const { pushToast } = useToast()
   const navigate = useNavigate()
   const location = useLocation()
@@ -32,6 +34,7 @@ export function LoginPage() {
   const [errors, setErrors] = useState({})
   const [formError, setFormError] = useState('')
   const [submitting, setSubmitting] = useState(false)
+  const [googleBusy, setGoogleBusy] = useState(false)
 
   if (isInitializing) {
     return (
@@ -65,6 +68,20 @@ export function LoginPage() {
       setFormError(caught.message || translate('login.errorFallback'))
     } finally {
       setSubmitting(false)
+    }
+  }
+
+  async function handleGoogleCredential(idToken) {
+    setFormError('')
+    setGoogleBusy(true)
+    try {
+      await signInWithGoogle(idToken)
+      pushToast(translate('login.toast'), 'success')
+      navigate(returnTo, { replace: true })
+    } catch (caught) {
+      setFormError(describeGoogleError(caught))
+    } finally {
+      setGoogleBusy(false)
     }
   }
 
@@ -111,7 +128,7 @@ export function LoginPage() {
           error={errors.password}
         />
 
-        <button type="submit" className="btn btn--dark btn--wide" disabled={submitting}>
+        <button type="submit" className="btn btn--dark btn--wide" disabled={submitting || googleBusy}>
           {submitting ? (
             <>
               <Spinner label={t('login.signingInLabel')} size="sm" /> {t('login.signingIn')}
@@ -121,6 +138,11 @@ export function LoginPage() {
           )}
         </button>
       </form>
+
+      <GoogleSignInButton
+        onCredential={handleGoogleCredential}
+        disabled={submitting || googleBusy}
+      />
     </AuthShell>
   )
 }

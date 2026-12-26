@@ -1,4 +1,4 @@
-﻿using Microsoft.Data.Sqlite;
+using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
@@ -25,6 +25,9 @@ public static class DatabaseMigrationRunner
     private const string RefreshTokensMigration =
         "Shopii.Infrastructure.Persistence.Migrations.004_refresh_tokens.sql";
 
+    private const string UserExternalLoginsMigration =
+        "Shopii.Infrastructure.Persistence.Migrations.005_user_external_logins.sql";
+
     private const string StorefrontMetadataMigration = "003_storefront_metadata";
 
     private const string EmailIndexName = "IX_Users_Email_Live";
@@ -32,6 +35,7 @@ public static class DatabaseMigrationRunner
     private const string AuditLogsTableName = "AuditLogs";
     private const string CountriesTableName = "Countries";
     private const string RefreshTokensTableName = "RefreshTokens";
+    private const string UserExternalLoginsTableName = "UserExternalLogins";
     private const string RolesTableName = "User_Roles";
     private const string CustomerRoleTitle = "Customer";
 
@@ -115,6 +119,12 @@ public static class DatabaseMigrationRunner
             cancellationToken);
 
         await ApplyRefreshTokensMigrationAsync(
+            context,
+            connection,
+            logger,
+            cancellationToken);
+
+        await ApplyUserExternalLoginsMigrationAsync(
             context,
             connection,
             logger,
@@ -322,6 +332,43 @@ public static class DatabaseMigrationRunner
                 ? "Migration '{Migration}' is already applied."
                 : "Applied migration '{Migration}'.",
             RefreshTokensMigration);
+    }
+
+    private static async Task ApplyUserExternalLoginsMigrationAsync(
+        ShopiiDbContext context,
+        SqliteConnection connection,
+        ILogger logger,
+        CancellationToken cancellationToken)
+    {
+        var alreadyApplied = false;
+
+        await context.Database.OpenConnectionAsync(cancellationToken);
+        try
+        {
+            alreadyApplied = await TableExistsAsync(
+                connection,
+                UserExternalLoginsTableName,
+                cancellationToken);
+
+            var script = ReadMigrationScript(UserExternalLoginsMigration);
+            await ExecuteScriptAsync(connection, script, cancellationToken);
+
+            if (!await TableExistsAsync(connection, UserExternalLoginsTableName, cancellationToken))
+            {
+                throw new InvalidOperationException(
+                    "The UserExternalLogins migration ran but the UserExternalLogins table is missing.");
+            }
+        }
+        finally
+        {
+            await context.Database.CloseConnectionAsync();
+        }
+
+        logger.LogInformation(
+            alreadyApplied
+                ? "Migration '{Migration}' is already applied."
+                : "Applied migration '{Migration}'.",
+            UserExternalLoginsMigration);
     }
     private static async Task ApplyStorefrontMetadataMigrationAsync(
         ShopiiDbContext context,

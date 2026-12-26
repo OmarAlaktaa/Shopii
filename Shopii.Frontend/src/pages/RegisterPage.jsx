@@ -3,8 +3,12 @@ import { Link, Navigate, useLocation, useSearchParams } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext.jsx'
 import { useLanguage } from '../context/LanguageContext.jsx'
 import { useDocumentTitle } from '../hooks/useDocumentTitle.js'
+import { useToast } from '../context/ToastContext.jsx'
+import { useNavigate } from 'react-router-dom'
 import { safeInternalPath } from '../utils/format.js'
 import { PasswordField, TextField } from '../components/common/Field.jsx'
+import { GoogleSignInButton } from '../components/common/GoogleSignInButton.jsx'
+import { describeGoogleError } from '../services/auth/googleIdentity.js'
 import { Icon } from '../components/common/Icon.jsx'
 import { Notice } from '../components/common/PageParts.jsx'
 import { PageLoader, Spinner } from '../components/common/Spinner.jsx'
@@ -16,7 +20,9 @@ const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 export function RegisterPage() {
   const { t } = useLanguage()
   useDocumentTitle(t('register.doc.title'))
-  const { signUp, isAuthenticated, isInitializing } = useAuth()
+  const { signUp, signInWithGoogle, isAuthenticated, isInitializing } = useAuth()
+  const { pushToast } = useToast()
+  const navigate = useNavigate()
   const location = useLocation()
   const [searchParams] = useSearchParams()
 
@@ -30,6 +36,7 @@ export function RegisterPage() {
   const [errors, setErrors] = useState({})
   const [formError, setFormError] = useState('')
   const [submitting, setSubmitting] = useState(false)
+  const [googleBusy, setGoogleBusy] = useState(false)
   const [created, setCreated] = useState(false)
 
   if (isInitializing) {
@@ -65,6 +72,20 @@ export function RegisterPage() {
       setFormError(caught.message || translate('register.errorFallback'))
     } finally {
       setSubmitting(false)
+    }
+  }
+
+  async function handleGoogleCredential(idToken) {
+    setFormError('')
+    setGoogleBusy(true)
+    try {
+      await signInWithGoogle(idToken)
+      pushToast(translate('login.toast'), 'success')
+      navigate(returnTo, { replace: true })
+    } catch (caught) {
+      setFormError(describeGoogleError(caught))
+    } finally {
+      setGoogleBusy(false)
     }
   }
 
@@ -155,7 +176,7 @@ export function RegisterPage() {
           error={errors.confirm}
         />
 
-        <button type="submit" className="btn btn--dark btn--wide" disabled={submitting}>
+        <button type="submit" className="btn btn--dark btn--wide" disabled={submitting || googleBusy}>
           {submitting ? (
             <>
               <Spinner label={t('register.creatingLabel')} size="sm" /> {t('register.creating')}
@@ -165,6 +186,11 @@ export function RegisterPage() {
           )}
         </button>
       </form>
+
+      <GoogleSignInButton
+        onCredential={handleGoogleCredential}
+        disabled={submitting || googleBusy}
+      />
     </AuthShell>
   )
 }

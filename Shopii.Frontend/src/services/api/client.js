@@ -130,7 +130,11 @@ export async function apiRequest(path, { method = 'GET', body, signal, auth = tr
   const { response, data } = await rawRequest(normalized, { method, body, signal, auth })
 
   if (!response.ok) {
-    const isAuthEndpoint = normalized.startsWith('/auth/login') || normalized.startsWith('/auth/register') || normalized.startsWith('/auth/refresh')
+    const isAuthEndpoint =
+      normalized.startsWith('/auth/login') ||
+      normalized.startsWith('/auth/register') ||
+      normalized.startsWith('/auth/refresh') ||
+      normalized === '/auth/google'
     if (response.status === 401 && auth && !_retried && !isAuthEndpoint) {
       try {
         await refreshAccessToken()

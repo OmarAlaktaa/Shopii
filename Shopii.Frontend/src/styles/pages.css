@@ -2234,6 +2234,52 @@
   margin-bottom: 0.1rem;
 }
 
+.google-signin {
+  display: flex;
+  flex-direction: column;
+  gap: 0.9rem;
+}
+
+.auth-divider {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  color: var(--text-muted);
+  font-size: 0.6875rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.auth-divider::before,
+.auth-divider::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: var(--line);
+}
+
+.google-signin__button {
+  display: flex;
+  justify-content: center;
+}
+
+.google-signin__button > div {
+  width: 100%;
+  max-width: 100%;
+}
+
+.google-signin__loading {
+  display: flex;
+  min-height: 2.75rem;
+  align-items: center;
+  justify-content: center;
+}
+
+.google-signin--disabled {
+  pointer-events: none;
+  opacity: 0.6;
+}
+
 .auth-footer {
   padding-top: 1.15rem;
   border-top: var(--border);

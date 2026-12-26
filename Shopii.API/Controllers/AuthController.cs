@@ -5,6 +5,8 @@ using Shopii.Application.Features.Users.Commands.RegisterUser;
 using Shopii.Application.Features.Users.Commands.LoginUser;
 using Shopii.Application.Features.Users.Commands.RefreshSession;
 using Shopii.Application.Features.Users.Commands.Logout;
+using Shopii.Application.Features.Users.Commands.LoginWithGoogle;
+using Shopii.Application.Features.Users.Commands.LinkGoogleLogin;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.RateLimiting;
 using Shopii.Application.Interfaces.Services;
@@ -66,6 +68,36 @@ namespace Shopii.API.Controllers
             var session = await _mediator.Send(command, cancellationToken);
             SetRefreshCookie(session.RefreshToken, session.RefreshTokenExpiresAtUtc);
             return Ok(new { accessToken = session.AccessToken, accessTokenExpiresAtUtc = session.AccessTokenExpiresAtUtc });
+        }
+
+        [HttpPost("google")]
+        [ProducesResponseType(StatusCodes.Status200OK)]
+        [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+        [ProducesResponseType(StatusCodes.Status409Conflict)]
+        [ProducesResponseType(StatusCodes.Status429TooManyRequests)]
+        [AllowAnonymous]
+        public async Task<IActionResult> GoogleLogin(
+            [FromBody] LoginWithGoogleCommand command,
+            CancellationToken cancellationToken)
+        {
+            var session = await _mediator.Send(command, cancellationToken);
+            SetRefreshCookie(session.RefreshToken, session.RefreshTokenExpiresAtUtc);
+            return Ok(new { accessToken = session.AccessToken, accessTokenExpiresAtUtc = session.AccessTokenExpiresAtUtc });
+        }
+
+        [HttpPost("google/link")]
+        [ProducesResponseType(StatusCodes.Status200OK)]
+        [ProducesResponseType(StatusCodes.Status400BadRequest)]
+        [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+        [ProducesResponseType(StatusCodes.Status409Conflict)]
+        [ProducesResponseType(StatusCodes.Status429TooManyRequests)]
+        [Authorize]
+        public async Task<IActionResult> LinkGoogle(
+            [FromBody] LinkGoogleLoginCommand command,
+            CancellationToken cancellationToken)
+        {
+            var linked = await _mediator.Send(command, cancellationToken);
+            return Ok(new { linked });
         }
 
         [HttpPost("refresh")]
