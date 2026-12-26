@@ -1,4 +1,5 @@
 using MediatR;
+using Shopii.Application.Common.Authorization;
 using Shopii.Application.Features.Users.DTOs;
 using Shopii.Application.Interfaces.Authentication;
 using Shopii.Application.Interfaces.Persistence;
@@ -70,14 +71,21 @@ namespace Shopii.Application.Features.Users.Commands.AdminUpdateUser
             AdminUpdateUserCommand request,
             CancellationToken cancellationToken)
         {
-            // Defense in depth: the controller already requires the "Admin"
-            // policy, but the rule is enforced here too.
+            // Defense in depth: the controller already requires the ManageUsers
+            // policy, but the persisted role is re-checked so a just-demoted
+            // admin's old token cannot keep updating accounts.
             var currentUserId = _currentUserService.UserId
                 ?? throw new UnauthorizedException("A logged-in user is required.");
 
-            if (!_currentUserService.IsAdmin)
+            var currentRoleTitle = await _userRepository.GetRoleTitleByIdAsync(
+                currentUserId,
+                cancellationToken);
+
+            if (!PermissionEvaluator.HasPermission(
+                    currentRoleTitle,
+                    Permissions.ManageUsers))
             {
-                throw new UnauthorizedException(
+                throw new ForbiddenException(
                     "Only admins can update other users.");
             }
 
@@ -109,10 +117,8 @@ namespace Shopii.Application.Features.Users.Commands.AdminUpdateUser
 
             var passwordChanged = !string.IsNullOrWhiteSpace(request.Password);
             var deactivated = user.IsVerified && !request.IsVerified;
-            var roleChanged = user.RoleId != request.RoleId;
 
             user.Email = request.Email;
-            user.RoleId = request.RoleId;
             user.IsVerified = request.IsVerified;
 
             if (passwordChanged)
@@ -128,15 +134,16 @@ namespace Shopii.Application.Features.Users.Commands.AdminUpdateUser
             await _userRepository.UpdateAsync(user, cancellationToken);
 
             // Single-session security: revoke refresh sessions when credentials/state change.
-            if (_refreshTokenService != null && (passwordChanged || deactivated || roleChanged))
+            if (_refreshTokenService != null && (passwordChanged || deactivated))
             {
-                var reason = deactivated ? "UserDeactivated"
-                    : passwordChanged ? "PasswordChangedByAdmin"
-                    : "RoleChangedByAdmin";
-                await _refreshTokenService.RevokeActiveByUserIdAsync(user.UserId, reason, cancellationToken);
+                var reason = deactivated ? "UserDeactivated" : "PasswordChangedByAdmin";
+                await _refreshTokenService.RevokeActiveByUserIdAsync(
+                    user.UserId,
+                    reason,
+                    cancellationToken);
             }
 
-            // Reload so the DTO reflects the persisted role (including any role change).
+            // Reload so the DTO reflects persisted role metadata.
             var updated = await _userRepository.GetByIdAsync(user.UserId, cancellationToken);
             return (updated ?? user).ToDTO();
         }

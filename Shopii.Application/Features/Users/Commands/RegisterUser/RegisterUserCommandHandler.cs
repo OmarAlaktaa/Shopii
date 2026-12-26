@@ -1,4 +1,5 @@
 using MediatR;
+using Shopii.Application.Common.Authorization;
 using Shopii.Application.Features.Users.DTOs;
 using Shopii.Application.Interfaces.Authentication;
 using Shopii.Application.Interfaces.Persistence;
@@ -85,13 +86,13 @@ namespace Shopii.Application.Features.Users.Commands.RegisterUser
             // never let the client choose a role, so the role is looked up from
             // the existing role data instead of trusting request input.
             var customerRole = await _roleRepository.GetByTitleAsync(
-                "Customer",
+                AppRoles.Customer,
                 cancellationToken);
 
             if (customerRole is null)
             {
                 throw new NotFoundException(
-                    "Role 'Customer' was not found.");
+                    $"Role '{AppRoles.Customer}' was not found.");
             }
 
             string hashedPassword = _passwordHasher.HashPassword(

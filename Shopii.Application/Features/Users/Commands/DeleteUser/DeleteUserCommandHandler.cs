@@ -1,4 +1,5 @@
 using MediatR;
+using Shopii.Application.Common.Authorization;
 using Shopii.Application.Interfaces.Authentication;
 using Shopii.Application.Interfaces.Persistence;
 using Shopii.Application.Interfaces.Services;
@@ -44,10 +45,39 @@ namespace Shopii.Application.Features.Users.Commands.DeleteUser
             var isSelf = string.Equals(
                 currentUserId, targetUserId, StringComparison.Ordinal);
 
-            if (!isSelf && !_currentUserService.IsAdmin)
+            if (!isSelf)
             {
-                throw new ForbiddenException(
-                    "You are not allowed to delete this user.");
+                var currentRoleTitle = await _userRepository.GetRoleTitleByIdAsync(
+                    currentUserId,
+                    cancellationToken);
+
+                if (!PermissionEvaluator.HasPermission(
+                        currentRoleTitle,
+                        Permissions.ManageUsers))
+                {
+                    throw new ForbiddenException(
+                        "You are not allowed to delete this user.");
+                }
+            }
+
+            var targetRoleTitle = await _userRepository.GetRoleTitleByIdAsync(
+                targetUserId,
+                cancellationToken);
+
+            if (string.Equals(
+                    targetRoleTitle,
+                    AppRoles.Admin,
+                    StringComparison.OrdinalIgnoreCase))
+            {
+                var adminCount = await _userRepository.CountActiveByRoleTitleAsync(
+                    AppRoles.Admin,
+                    cancellationToken);
+
+                if (adminCount <= 1)
+                {
+                    throw new ForbiddenException(
+                        "The last active admin cannot be deleted.");
+                }
             }
 
             var deleted = await _userRepository.DeleteAsync(

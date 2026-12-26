@@ -1,4 +1,5 @@
 using MediatR;
+using Shopii.Application.Common.Authorization;
 using Shopii.Application.Features.Orders.DTOs;
 using Shopii.Application.Interfaces.Persistence;
 using Shopii.Application.Interfaces.Services;
@@ -40,10 +41,13 @@ namespace Shopii.Application.Features.Orders.Commands.UpdateOrder
                     $"Order with id '{request.OrderId}' was not found.");
             }
 
-            // The owner can edit their own order; admins can edit any.
-            if (order.UserId != userId && !_currentUserService.IsAdmin)
+            // The owner can edit their own order; admins and managers with the
+            // ManageOrders permission can edit any order.
+            if (order.UserId != userId && !PermissionEvaluator.HasPermission(
+                    _currentUserService.Role,
+                    Permissions.ManageOrders))
             {
-                throw new UnauthorizedException("You can only update your own orders.");
+                throw new ForbiddenException("You can only update your own orders.");
             }
 
             // Order history is immutable once the order progressed past

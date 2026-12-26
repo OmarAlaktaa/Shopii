@@ -1,4 +1,5 @@
 using MediatR;
+using Shopii.Application.Common.Authorization;
 using Shopii.Application.Features.Orders.DTOs;
 using Shopii.Application.Interfaces.Persistence;
 using Shopii.Application.Interfaces.Services;
@@ -26,11 +27,14 @@ namespace Shopii.Application.Features.Orders.Commands.UpdateOrderStatus
             var userId = _currentUserService.UserId
                 ?? throw new UnauthorizedException("A logged-in user is required.");
 
-            // Defense in depth: the controller already requires the "Admin"
+            // Defense in depth: the controller already requires the ManageOrders
             // policy, but the rule is enforced here too.
-            if (!_currentUserService.IsAdmin)
+            if (!PermissionEvaluator.HasPermission(
+                    _currentUserService.Role,
+                    Permissions.ManageOrders))
             {
-                throw new UnauthorizedException("Only admins can change the status of an order.");
+                throw new ForbiddenException(
+                    "Only admins and managers can change the status of an order.");
             }
 
             var order = await _orderRepository.GetByIdAsync(

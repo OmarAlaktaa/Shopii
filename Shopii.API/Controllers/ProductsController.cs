@@ -1,6 +1,7 @@
 ﻿using MediatR;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Shopii.API.Authorization;
 using Shopii.API.Models;
 using Shopii.Application.Common.Auditing;
 using Shopii.Application.Features.Products.Commands.CreateProduct;
@@ -59,7 +60,7 @@ namespace Shopii.API.Controllers
         }
 
         // POST: api/products
-        [Authorize(Roles = "Admin,Manager,Seller")]
+        [Authorize(Policy = AuthorizationPolicies.ManageProducts)]
         [HttpPost]
         public async Task<IActionResult> CreateProduct(
             [FromBody] CreateProductCommand command,
@@ -85,7 +86,7 @@ namespace Shopii.API.Controllers
         }
 
         // PUT: api/products/{id}
-        [Authorize(Roles = "Admin,Manager,Seller")]
+        [Authorize(Policy = AuthorizationPolicies.ManageProducts)]
         [HttpPut("{id}")]
         public async Task<IActionResult> UpdateProduct(
             string id,
@@ -122,7 +123,7 @@ namespace Shopii.API.Controllers
         }
 
         // DELETE: api/products/{id}
-        [Authorize(Roles = "Admin,Manager,Seller")]
+        [Authorize(Policy = AuthorizationPolicies.ManageProducts)]
         [HttpDelete("{id}")]
         public async Task<IActionResult> DeleteProduct(
             string id,
