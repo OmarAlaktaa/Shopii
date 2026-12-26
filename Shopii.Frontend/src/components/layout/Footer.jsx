@@ -3,8 +3,11 @@ import { SITE } from "../../content/site.js";
 import { useAuth } from "../../context/AuthContext.jsx";
 import { useCatalog } from "../../features/products/useCatalog.js";
 import { Logo } from "../common/Logo.jsx";
+import { useLanguage } from "../../context/LanguageContext.jsx";
 
 export function Footer() {
+  const { t } = useLanguage();
+
   const { isAuthenticated } = useAuth();
   const { navCategories } = useCatalog();
 
@@ -14,9 +17,7 @@ export function Footer() {
         <div className="footer__top">
           <div className="footer__brand">
             <Logo />
-            <p>
-              The best place to find unique and beautiful objects for your home.
-            </p>
+            <p>{t("footer.description")}</p>
             <p className="footer__edition">
               {SITE.volume} · {SITE.season}
             </p>
@@ -24,13 +25,13 @@ export function Footer() {
 
           <div className="footer__columns">
             <div className="footer__column">
-              <h2 className="footer__title">Shop</h2>
+              <h2 className="footer__title">{t("footer.shop")}</h2>
               <ul>
                 <li>
-                  <Link to="/shop">All objects</Link>
+                  <Link to="/shop">{t("footer.allObjects")}</Link>
                 </li>
                 <li>
-                  <Link to="/shop?sort=newest">New in</Link>
+                  <Link to="/shop?sort=newest">{t("header.nav.newIn")}</Link>
                 </li>
                 {navCategories.slice(0, 4).map((category) => (
                   <li key={category.id}>
@@ -43,36 +44,40 @@ export function Footer() {
             </div>
 
             <div className="footer__column">
-              <h2 className="footer__title">Account</h2>
+              <h2 className="footer__title">{t("footer.account")}</h2>
               <ul>
                 <li>
                   <Link to={isAuthenticated ? "/profile" : "/login"}>
-                    {isAuthenticated ? "Your profile" : "Sign in"}
+                    {isAuthenticated
+                      ? t("footer.yourProfile")
+                      : t("header.action.signIn")}
                   </Link>
                 </li>
                 <li>
-                  <Link to="/orders">Orders</Link>
+                  <Link to="/orders">{t("footer.orders")}</Link>
                 </li>
                 <li>
-                  <Link to="/cart">Your bag</Link>
+                  <Link to="/cart">{t("footer.yourBag")}</Link>
                 </li>
                 <li>
-                  <Link to="/register">Create an account</Link>
+                  <Link to="/register">{t("footer.createAccount")}</Link>
                 </li>
               </ul>
             </div>
 
             <div className="footer__column">
-              <h2 className="footer__title">Information</h2>
+              <h2 className="footer__title">{t("footer.information")}</h2>
               <ul>
                 <li>
-                  <Link to="/#standard">Our standard</Link>
+                  <Link to="/#standard">{t("footer.ourStandard")}</Link>
                 </li>
                 <li>
-                  <a href="mailto:hello@shopii.local">hello@shopii.local</a>
+                  <a href="mailto:hello@shopii.local">
+                    {t("common.contactEmail")}
+                  </a>
                 </li>
                 <li>
-                  <Link to="/credits">Credits &amp; licences</Link>
+                  <Link to="/credits">{t("footer.credits")}</Link>
                 </li>
               </ul>
             </div>
@@ -80,8 +85,7 @@ export function Footer() {
         </div>
 
         <div className="footer__bottom">
-          <p>© {new Date().getFullYear()} Shopii. All rights reserved.</p>
-          <p>Set in IBM Plex Serif. Prices in USD.</p>
+          <p>{t("common.copyright", { year: new Date().getFullYear() })}</p>
         </div>
       </div>
     </footer>

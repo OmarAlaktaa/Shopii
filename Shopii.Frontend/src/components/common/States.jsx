@@ -1,6 +1,8 @@
 import { Icon } from './Icon.jsx'
+import { useLanguage } from '../../context/LanguageContext.jsx'
+import { translate } from '../../services/localization/translator.js'
 
-export function ErrorState({ title = 'Something went wrong', message, onRetry, retryLabel = 'Try again' }) {
+export function ErrorState({ title = translate('common.somethingWrong'), message, onRetry, retryLabel = translate('common.tryAgain') }) {
   return (
     <div className="state state--error" role="alert">
       <span className="state__mark" aria-hidden="true">
@@ -31,15 +33,17 @@ export function EmptyState({ title, message, action, icon = 'spark' }) {
 }
 
 export function SetupNotice({ compact = false }) {
+  const { t } = useLanguage()
+
   return (
     <div className={`setup-notice ${compact ? 'setup-notice--compact' : ''}`.trim()}>
       <span className="setup-notice__mark" aria-hidden="true">
         <Icon name="info" size={20} />
       </span>
       <div>
-        <h2 className="setup-notice__title">We’re having trouble loading the catalog</h2>
+        <h2 className="setup-notice__title">{t('common.error.catalogTitle')}</h2>
         <p>
-          Please try again in a moment. If the problem continues, refresh the page.
+          {t('common.error.catalogBody')}
         </p>
       </div>
     </div>

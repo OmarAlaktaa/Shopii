@@ -27,3 +27,14 @@ export function isTokenExpired(token, skewSeconds = 15) {
 export function getTokenEmail(token) {
   return decodeJwt(token)?.email ?? null
 }
+
+export function getTokenRole(token) {
+  const payload = decodeJwt(token)
+  if (!payload) return null
+
+  return (
+    payload.role ||
+    payload['http://schemas.microsoft.com/ws/2008/06/identity/claims/role'] ||
+    null
+  )
+}

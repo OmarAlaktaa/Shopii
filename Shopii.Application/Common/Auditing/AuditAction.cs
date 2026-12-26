@@ -1,4 +1,4 @@
-namespace Shopii.Application.Common.Auditing;
+﻿namespace Shopii.Application.Common.Auditing;
 
 /// <summary>
 /// Stable action names stored in <c>AuditLogs.Action</c>. The persisted value is
@@ -11,6 +11,10 @@ public enum AuditAction
     LoginSucceeded,
     LoginFailed,
     LoginRejected,
+    RefreshTokenRotated,
+    RefreshFailed,
+    RefreshReuseDetected,
+    Logout,
 
     // Users
     UsersListViewed,

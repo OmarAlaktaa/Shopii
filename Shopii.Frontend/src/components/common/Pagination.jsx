@@ -1,4 +1,6 @@
 import { Icon } from './Icon.jsx'
+import { useLanguage } from '../../context/LanguageContext.jsx'
+import { translate } from '../../services/localization/translator.js'
 
 function buildPages(current, total) {
   if (total <= 7) return Array.from({ length: total }, (_, index) => index + 1)
@@ -17,7 +19,9 @@ function buildPages(current, total) {
   return output
 }
 
-export function Pagination({ page, totalPages, onPageChange, label = 'Pagination' }) {
+export function Pagination({ page, totalPages, onPageChange, label = translate('common.pagination') }) {
+  const { t } = useLanguage()
+
   if (!totalPages || totalPages <= 1) return null
   const pages = buildPages(page, totalPages)
 
@@ -28,10 +32,10 @@ export function Pagination({ page, totalPages, onPageChange, label = 'Pagination
         className="pagination__arrow"
         onClick={() => onPageChange(page - 1)}
         disabled={page <= 1}
-        aria-label="Previous page"
+        aria-label={t('common.pagination.prevAria')}
       >
         <Icon name="chevron-left" size={16} />
-        <span>Prev</span>
+        <span>{t('common.pagination.prev')}</span>
       </button>
 
       <ul className="pagination__pages">
@@ -43,7 +47,7 @@ export function Pagination({ page, totalPages, onPageChange, label = 'Pagination
                 className={`pagination__page ${item === page ? 'is-current' : ''}`.trim()}
                 onClick={() => onPageChange(item)}
                 aria-current={item === page ? 'page' : undefined}
-                aria-label={`Page ${item}`}
+                aria-label={t('common.pagination.page', { page: item })}
               >
                 {item}
               </button>
@@ -61,9 +65,9 @@ export function Pagination({ page, totalPages, onPageChange, label = 'Pagination
         className="pagination__arrow"
         onClick={() => onPageChange(page + 1)}
         disabled={page >= totalPages}
-        aria-label="Next page"
+        aria-label={t('common.pagination.nextAria')}
       >
-        <span>Next</span>
+        <span>{t('common.pagination.next')}</span>
         <Icon name="chevron-right" size={16} />
       </button>
     </nav>

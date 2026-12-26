@@ -16,6 +16,7 @@ import { SectionHead } from '../components/common/PageParts.jsx'
 import { Skeleton } from '../components/common/Skeleton.jsx'
 import { Stars } from '../components/common/Stars.jsx'
 import { EmptyState, ErrorState } from '../components/common/States.jsx'
+import { useLanguage } from '../context/LanguageContext.jsx'
 
 export function ProductPage() {
   const { productId } = useParams()
@@ -23,6 +24,8 @@ export function ProductPage() {
 }
 
 function ProductView({ productId }) {
+  const { t } = useLanguage()
+
   const { product, status, error, reload } = useProduct(productId)
   const { products } = useCatalog()
   const { isAuthenticated } = useAuth()
@@ -31,7 +34,7 @@ function ProductView({ productId }) {
   const [quantity, setQuantity] = useState(1)
 
   useDocumentTitle(
-    product ? product.name : status === 'error' ? 'Object unavailable' : 'Object',
+    product ? product.name : status === 'error' ? t('product.doc.unavailable') : t('product.doc.default'),
   )
 
   const related = useMemo(() => {
@@ -69,7 +72,7 @@ function ProductView({ productId }) {
     return (
       <div className="container section">
         <ErrorState
-          title="This object could not be loaded"
+          title={t('product.errorTitle')}
           message={error?.message}
           onRetry={reload}
         />
@@ -82,11 +85,11 @@ function ProductView({ productId }) {
       <div className="container section">
         <EmptyState
           icon="package"
-          title="This object is not in the edit."
-          message="It may have been removed from the live catalogue, or the link may be out of date. Browse the current edit to find something else."
+          title={t('product.emptyTitle')}
+          message={t('product.emptyBody')}
           action={
             <Link to="/shop" className="btn btn--dark">
-              Browse the edit
+              {t('product.browseEdit')}
             </Link>
           }
         />
@@ -111,8 +114,8 @@ function ProductView({ productId }) {
     <div className="container product-page">
       <Breadcrumbs
         items={[
-          { label: 'Home', to: '/' },
-          { label: 'Shop', to: '/shop' },
+          { label: t('product.breadcrumb.home'), to: '/' },
+          { label: t('product.breadcrumb.shop'), to: '/shop' },
           { label: product.category.name, to: `/shop?category=${product.category.id}` },
           { label: product.name },
         ]}
@@ -129,12 +132,12 @@ function ProductView({ productId }) {
 
           <div className="product-info__rating">
             <Stars rating={meta.rating} count={meta.reviewCount} showValue size={13} />
-            <span className="product-info__rating-label">reviews</span>
+            <span className="product-info__rating-label">{t('product.reviews')}</span>
           </div>
 
           <div className="product-info__price">
             <Price amount={product.soldPrice ?? meta.price} compareAt={meta.compareAtPrice} showDiscount />
-            <span className="product-info__currency">USD</span>
+            <span className="product-info__currency">{t('common.usd')}</span>
           </div>
 
           <p className="product-info__description">{product.description}</p>
@@ -143,14 +146,14 @@ function ProductView({ productId }) {
             <span className="product-info__stock-dot" aria-hidden="true" />
             {canBuy
               ? lowStock
-                ? `Only ${stock} left in stock`
-                : 'In stock'
-              : 'Out of stock'}
+                ? t('product.lowStock', { count: stock })
+                : t('product.inStock')
+              : t('product.outOfStock')}
           </div>
 
           <div className="product-info__buy">
             <div className="product-info__qty">
-              <span className="field__label">Quantity</span>
+              <span className="field__label">{t('common.quantity')}</span>
               <QuantityStepper
                 value={quantity}
                 onChange={setQuantity}
@@ -168,63 +171,62 @@ function ProductView({ productId }) {
                 disabled={!canBuy || isPending}
               >
                 {isPending
-                  ? 'Adding…'
+                  ? t('product.adding')
                   : canBuy
-                    ? `Add to bag — ${formatCurrency(Number(product.soldPrice ?? meta.price) * quantity)}`
-                    : 'Sold out'}
+                    ? t('product.addToBag', { price: formatCurrency(Number(product.soldPrice ?? meta.price) * quantity) })
+                    : t('product.soldOut')}
               </button>
             ) : (
               <Link
                 to={`/login?returnTo=${returnTo}`}
                 className="btn btn--dark btn--wide product-info__add"
               >
-                Sign in to add to bag
+                {t('product.signInToAdd')}
               </Link>
             )}
           </div>
 
           <p className="product-info__fine">
-            <Icon name="info" size={14} /> Payment is not processed at checkout.
+            <Icon name="info" size={14} /> {t('product.paymentNote')}
           </p>
 
           <div className="accordions">
             <details className="accordion">
               <summary>
-                Materials &amp; care
+                {t('product.materials.title')}
                 <Icon name="chevron-down" size={16} className="accordion__icon" />
               </summary>
               <div className="accordion__body">
                 <p>{meta.materials}</p>
                 <p className="accordion__muted">
-                  Material notes are stored with the product record, not manufacturer care guidance.
+                  {t('product.materials.body')}
                 </p>
               </div>
             </details>
 
             <details className="accordion">
               <summary>
-                Delivery &amp; returns
+                {t('product.delivery.title')}
                 <Icon name="chevron-down" size={16} className="accordion__icon" />
               </summary>
               <div className="accordion__body">
                 <p>
-                  The Shopii API records orders, but it has no shipping, address, or returns model.
-                  This storefront does not promise fulfilment or delivery dates.
+                  {t('product.delivery.body')}
                 </p>
                 <p className="accordion__muted">
-                  Place an order to see it in your order history.
+                  {t('product.delivery.note')}
                 </p>
               </div>
             </details>
 
             <details className="accordion">
               <summary>
-                About this product
+                {t('product.about.title')}
                 <Icon name="chevron-down" size={16} className="accordion__icon" />
               </summary>
               <div className="accordion__body">
                 <p>
-                  Product details, pricing, imagery, availability, and ratings are provided by the store catalog.
+                  {t('product.about.body')}
                 </p>
               </div>
             </details>
@@ -232,19 +234,19 @@ function ProductView({ productId }) {
 
           <dl className="product-meta">
             <div>
-              <dt>Brand</dt>
+              <dt>{t('product.fact.brand')}</dt>
               <dd>{meta.brandName}</dd>
             </div>
             <div>
-              <dt>Department</dt>
+              <dt>{t('product.fact.department')}</dt>
               <dd>{product.category.name}</dd>
             </div>
             <div>
-              <dt>Reference</dt>
+              <dt>{t('product.fact.reference')}</dt>
               <dd className="mono">{product.productId.slice(0, 8).toUpperCase()}</dd>
             </div>
             <div>
-              <dt>Added</dt>
+              <dt>{t('product.fact.added')}</dt>
               <dd>{formatDate(product.createdAt)}</dd>
             </div>
           </dl>
@@ -254,11 +256,11 @@ function ProductView({ productId }) {
       {related.length > 0 ? (
         <section className="section related">
           <SectionHead
-            eyebrow="In the same room"
-            title="You might also like."
+            eyebrow={t('product.related.title')}
+            title={t('product.related.subtitle')}
             action={
               <Link to={`/shop?category=${product.category.id}`} className="text-link">
-                More {product.category.name.toLowerCase()} <Icon name="arrow-right" size={15} />
+                {t('product.moreCategory', { category: product.category.name.toLowerCase() })} <Icon name="arrow-right" size={15} />
               </Link>
             }
           />

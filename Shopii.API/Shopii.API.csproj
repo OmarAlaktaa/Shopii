@@ -31,4 +31,8 @@
     <ProjectReference Include="..\Shopii.Infrastructure\Shopii.Infrastructure.csproj" />
   </ItemGroup>
 
+  <ItemGroup>
+    <EmbeddedResource Include="Resources\Labels\*.json" />
+  </ItemGroup>
+
 </Project>

@@ -1,23 +1,27 @@
 import { Link } from 'react-router-dom'
 import { Icon } from '../common/Icon.jsx'
 import { Logo } from '../common/Logo.jsx'
+import { useLanguage } from '../../context/LanguageContext.jsx'
+import { SITE } from '../../content/site.js'
 
 export function AuthShell({ eyebrow, title, lede, children, footer }) {
+  const { t } = useLanguage()
+
   return (
     <div className="auth-shell">
       <aside className="auth-visual">
         <img
           src="/images/editorial/desk.jpg"
-          alt="A quiet desk in warm natural light"
+          alt={t('authShell.imageAlt')}
           loading="eager"
         />
         <div className="auth-visual__shade" aria-hidden="true" />
         <div className="auth-visual__content">
           <Logo />
           <div>
-            <p className="auth-visual__eyebrow">The Shopii standard</p>
-            <blockquote>“A shop should feel like a point of view, not an inventory.”</blockquote>
-            <p className="auth-visual__foot">Vol. 04 · Winter 2026</p>
+            <p className="auth-visual__eyebrow">{t('authShell.standard')}</p>
+            <blockquote>{t('authShell.quote')}</blockquote>
+            <p className="auth-visual__foot">{SITE.volume} · {SITE.season}</p>
           </div>
         </div>
       </aside>
@@ -28,7 +32,7 @@ export function AuthShell({ eyebrow, title, lede, children, footer }) {
             <Logo />
           </span>
           <Link to="/" className="auth-back">
-            <Icon name="chevron-left" size={14} /> Back to the shop
+            <Icon name="chevron-left" size={14} /> {t('authShell.back')}
           </Link>
         </div>
 

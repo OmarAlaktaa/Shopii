@@ -1,11 +1,13 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react'
 import { Icon } from '../components/common/Icon.jsx'
+import { useLanguage } from './LanguageContext.jsx'
 
 const ToastContext = createContext(null)
 
 let toastSequence = 0
 
 export function ToastProvider({ children }) {
+  const { t } = useLanguage()
   const [toasts, setToasts] = useState([])
   const timers = useRef(new Map())
 
@@ -58,7 +60,7 @@ export function ToastProvider({ children }) {
               type="button"
               className="toast__close"
               onClick={() => dismiss(toast.id)}
-              aria-label="Dismiss notification"
+              aria-label={t('common.dismissNotification')}
             >
               <Icon name="close" size={14} />
             </button>

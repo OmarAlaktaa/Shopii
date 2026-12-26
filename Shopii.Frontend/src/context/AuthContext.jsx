@@ -1,4 +1,4 @@
-import {
+﻿import {
   createContext,
   useCallback,
   useContext,
@@ -7,42 +7,21 @@ import {
   useRef,
   useState,
 } from 'react'
-import { AUTH_EXPIRED_EVENT, setAuthToken } from '../services/api/client.js'
+import { AUTH_EXPIRED_EVENT, clearAuthToken, setAuthToken, trySilentRefresh } from '../services/api/client.js'
 import * as authService from '../services/auth/authService.js'
-import { getTokenExpiry, isTokenExpired } from '../utils/token.js'
+import { getTokenExpiry, getTokenRole } from '../utils/token.js'
+import { hasPermission } from '../utils/authorization.js'
 import { useToast } from './ToastContext.jsx'
+import { translate } from '../services/localization/translator.js'
 
-const TOKEN_KEY = 'shopii.auth.token'
+const LEGACY_TOKEN_KEY = 'shopii.auth.token'
 const AuthContext = createContext(null)
 
-function readStoredToken() {
-  try {
-    return window.localStorage.getItem(TOKEN_KEY)
-  } catch {
-    return null
-  }
-}
-
-function writeStoredToken(token) {
-  try {
-    if (token) window.localStorage.setItem(TOKEN_KEY, token)
-    else window.localStorage.removeItem(TOKEN_KEY)
-  } catch {
-    // Storage can be unavailable in privacy modes; the in-memory session still works.
-  }
-}
-
-function readInitialSessionToken() {
-  const stored = readStoredToken()
-  return stored && !isTokenExpired(stored) ? stored : null
-}
-
 export function AuthProvider({ children }) {
-  const [initialToken] = useState(readInitialSessionToken)
-  const [status, setStatus] = useState(initialToken ? 'loading' : 'anonymous')
+  const [status, setStatus] = useState('loading')
   const [user, setUser] = useState(null)
-  const [token, setToken] = useState(initialToken)
-  const statusRef = useRef(initialToken ? 'loading' : 'anonymous')
+  const [token, setToken] = useState(null)
+  const statusRef = useRef('loading')
   const sessionReady = useRef(false)
   const { pushToast } = useToast()
 
@@ -52,8 +31,7 @@ export function AuthProvider({ children }) {
   }, [])
 
   const clearSession = useCallback(() => {
-    setAuthToken(null)
-    writeStoredToken(null)
+    clearAuthToken()
     setToken(null)
     setUser(null)
     setSessionStatus('anonymous')
@@ -61,43 +39,38 @@ export function AuthProvider({ children }) {
 
   useEffect(() => {
     let cancelled = false
-    const stored = readStoredToken()
 
-    if (!stored) {
-      setAuthToken(null)
-      sessionReady.current = true
-      return () => {
-        cancelled = true
-      }
+    // Migration: remove legacy localStorage token (B1 uses HttpOnly refresh cookie + memory access token).
+    try {
+      window.localStorage.removeItem(LEGACY_TOKEN_KEY)
+    } catch {
+      // ignore
     }
 
-    if (isTokenExpired(stored)) {
-      // The lazy initial state already treats this token as anonymous, so this
-      // branch only needs to clear storage and the in-memory token.
-      setAuthToken(null)
-      writeStoredToken(null)
-      sessionReady.current = true
-      return () => {
-        cancelled = true
-      }
-    }
+    ;(async () => {
+      const refreshed = await trySilentRefresh()
+      if (cancelled) return
 
-    setAuthToken(stored)
-    authService
-      .getMe()
-      .then((profile) => {
+      if (!refreshed?.accessToken) {
+        clearSession()
+        sessionReady.current = true
+        return
+      }
+
+      setAuthToken(refreshed.accessToken)
+      try {
+        const profile = await authService.getMe()
         if (cancelled) return
-        setToken(stored)
+        setToken(refreshed.accessToken)
         setUser(profile)
         setSessionStatus('authenticated')
-      })
-      .catch(() => {
+      } catch {
         if (cancelled) return
         clearSession()
-      })
-      .finally(() => {
+      } finally {
         if (!cancelled) sessionReady.current = true
-      })
+      }
+    })()
 
     return () => {
       cancelled = true
@@ -108,7 +81,7 @@ export function AuthProvider({ children }) {
     function handleExpired() {
       if (!sessionReady.current || statusRef.current !== 'authenticated') return
       clearSession()
-      pushToast('Your session expired. Sign in again to continue.', 'error')
+      pushToast(translate('api.error.sessionExpired'), 'error')
     }
     window.addEventListener(AUTH_EXPIRED_EVENT, handleExpired)
     return () => window.removeEventListener(AUTH_EXPIRED_EVENT, handleExpired)
@@ -117,20 +90,19 @@ export function AuthProvider({ children }) {
   const signIn = useCallback(
     async (email, password) => {
       const result = await authService.login(email, password)
-      const nextToken = result?.token
-      if (!nextToken) throw new Error('The API did not return a session token.')
+      const nextToken = result?.accessToken
+      if (!nextToken) throw new Error(translate('api.error.noToken'))
 
       setAuthToken(nextToken)
       try {
         const profile = await authService.getMe()
-        writeStoredToken(nextToken)
         setToken(nextToken)
         setUser(profile)
         setSessionStatus('authenticated')
         return profile
       } catch (error) {
-        setAuthToken(null)
-        writeStoredToken(null)
+        clearAuthToken()
+        setToken(null)
         throw error
       }
     },
@@ -141,7 +113,12 @@ export function AuthProvider({ children }) {
     return authService.register(email, password)
   }, [])
 
-  const signOut = useCallback(() => {
+  const signOut = useCallback(async () => {
+    try {
+      await authService.logout()
+    } catch {
+      // Local session is still cleared even if server-side revocation fails.
+    }
     clearSession()
   }, [clearSession])
 
@@ -151,7 +128,23 @@ export function AuthProvider({ children }) {
     return profile
   }, [])
 
+  const refreshProfile = useCallback(async () => {
+    const profile = await authService.getMe()
+    setUser(profile)
+    return profile
+  }, [])
+
   const expiresAt = useMemo(() => (token ? getTokenExpiry(token) : null), [token])
+  const tokenRole = useMemo(() => (token ? getTokenRole(token) : null), [token])
+  const roleTitle = user?.roleTitle ?? tokenRole ?? null
+  const permissions = useMemo(
+    () => (Array.isArray(user?.permissions) ? user.permissions : []),
+    [user],
+  )
+  const roleMismatch = Boolean(
+    status === 'authenticated' && tokenRole && user?.roleTitle && tokenRole !== user.roleTitle,
+  )
+  const can = useCallback((permission) => hasPermission(user, permission), [user])
 
   const value = useMemo(
     () => ({
@@ -159,14 +152,33 @@ export function AuthProvider({ children }) {
       user,
       token,
       expiresAt,
+      roleTitle,
+      permissions,
+      roleMismatch,
       isAuthenticated: status === 'authenticated',
       isInitializing: status === 'loading',
+      can,
       signIn,
       signUp,
       signOut,
       updateProfile,
+      refreshProfile,
     }),
-    [status, user, token, expiresAt, signIn, signUp, signOut, updateProfile],
+    [
+      status,
+      user,
+      token,
+      expiresAt,
+      roleTitle,
+      permissions,
+      roleMismatch,
+      can,
+      signIn,
+      signUp,
+      signOut,
+      updateProfile,
+      refreshProfile,
+    ],
   )
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>

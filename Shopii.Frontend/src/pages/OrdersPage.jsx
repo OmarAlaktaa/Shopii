@@ -1,5 +1,6 @@
 import { useCallback } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
+import { useLanguage } from '../context/LanguageContext.jsx'
 import { useCatalog } from '../features/products/useCatalog.js'
 import { useApiResource } from '../hooks/useApiResource.js'
 import { useDocumentTitle } from '../hooks/useDocumentTitle.js'
@@ -16,7 +17,8 @@ import { EmptyState, ErrorState } from '../components/common/States.jsx'
 const PAGE_SIZE = 6
 
 export function OrdersPage() {
-  useDocumentTitle('Orders')
+  const { t } = useLanguage()
+  useDocumentTitle(t('orders.doc.title'))
   const [searchParams, setSearchParams] = useSearchParams()
   const rawPage = Number.parseInt(searchParams.get('page') ?? '1', 10)
   const page = Number.isFinite(rawPage) && rawPage > 0 ? rawPage : 1
@@ -40,14 +42,14 @@ export function OrdersPage() {
   return (
     <div className="container orders-page">
       <PageIntro
-        eyebrow="Your account"
-        title="The order book."
-        lede="All orders placed from your bag are listed here. Open one to see its items, payment method, and current status."
+        eyebrow={t('orders.eyebrow')}
+        title={t('orders.title')}
+        lede={t('orders.lede')}
         aside={
           <div className="catalog-intro-aside">
-            <span className="eyebrow">Orders</span>
-            <strong>{status === 'success' ? data?.totalCount ?? 0 : '—'}</strong>
-            <span>on record</span>
+            <span className="eyebrow">{t('orders.asideLabel')}</span>
+            <strong>{status === 'success' ? data?.totalCount ?? 0 : t('common.emDash')}</strong>
+            <span>{t('orders.asideSuffix')}</span>
           </div>
         }
       />
@@ -61,17 +63,17 @@ export function OrdersPage() {
       ) : null}
 
       {status === 'error' ? (
-        <ErrorState title="Your orders could not be loaded" message={error?.message} onRetry={reload} />
+        <ErrorState title={t('orders.errorTitle')} message={error?.message} onRetry={reload} />
       ) : null}
 
       {status === 'success' && orders.length === 0 ? (
         <EmptyState
           icon="package"
-          title="The order book is empty."
-          message="Place an order from your bag and it will appear here with its current status."
+          title={t('orders.emptyTitle')}
+          message={t('orders.emptyBody')}
           action={
             <Link to="/shop" className="btn btn--dark">
-              Shop the edit
+              {t('orders.shopEdit')}
             </Link>
           }
         />
@@ -89,7 +91,7 @@ export function OrdersPage() {
             page={page}
             totalPages={totalPages}
             onPageChange={goToPage}
-            label="Order pages"
+            label={t('orders.pagination')}
           />
         </>
       ) : null}
@@ -98,6 +100,7 @@ export function OrdersPage() {
 }
 
 function OrderRow({ order }) {
+  const { t } = useLanguage()
   const { productById } = useCatalog()
   const items = order.items ?? []
   const preview = items.slice(0, 3)
@@ -105,12 +108,12 @@ function OrderRow({ order }) {
     .slice(0, 2)
     .map((item) => item.productName)
     .join(', ')
-  const extra = items.length > 2 ? ` + ${items.length - 2} more` : ''
+  const extra = items.length > 2 ? t('orders.more', { count: items.length - 2 }) : ''
 
   return (
     <article className="order-row">
       <div className="order-row__identity">
-        <span className="eyebrow">Order</span>
+        <span className="eyebrow">{t('orders.order')}</span>
         <h2>
           <Link to={`/orders/${order.orderId}`}>{formatOrderNumber(order.orderId)}</Link>
         </h2>
@@ -133,10 +136,9 @@ function OrderRow({ order }) {
           })}
         </div>
         <p className="order-row__summary">
-          {names ? `${names}${extra}` : 'No line items recorded'}
+          {names ? `${names}${extra}` : t('orders.noItems')}
           <span>
-            {items.reduce((sum, item) => sum + item.quantity, 0)}{' '}
-            {items.reduce((sum, item) => sum + item.quantity, 0) === 1 ? 'item' : 'items'}
+            {t('common.item', { count: items.reduce((sum, item) => sum + item.quantity, 0) })}
           </span>
         </p>
       </div>
@@ -146,12 +148,12 @@ function OrderRow({ order }) {
       </div>
 
       <div className="order-row__total">
-        <span>Total</span>
+        <span>{t('orders.total')}</span>
         <strong>{formatCurrency(order.totalAmount)}</strong>
       </div>
 
-      <Link to={`/orders/${order.orderId}`} className="order-row__view" aria-label={`View order ${formatOrderNumber(order.orderId)}`}>
-        View <Icon name="arrow-right" size={15} />
+      <Link to={`/orders/${order.orderId}`} className="order-row__view" aria-label={t('orders.viewAria', { number: formatOrderNumber(order.orderId) })}>
+        {t('orders.view')} <Icon name="arrow-right" size={15} />
       </Link>
     </article>
   )

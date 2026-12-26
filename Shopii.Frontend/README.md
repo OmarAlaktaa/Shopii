@@ -94,6 +94,31 @@ in localStorage, so a reload returns to the configured default.
 `VITE_THEME_MODE` can override the default for a local preview; it is documented
 in `.env.example`.
 
+### Language & RTL (`en` / `ar`)
+
+The header has an `En` / `Ar` shortcut button beside the theme button. Clicking
+it opens a small menu with English and العربية options; choosing one switches the
+language immediately. The selection is session-only — no `localStorage` — so a
+reload returns to English, matching the theme behaviour.
+
+- `src/context/LanguageContext.jsx` owns the active language, fetches the
+  dictionaries via `src/services/localization/labelService.js`
+  (`GET /api/languages`, `GET /api/labels?lang=...`), provides `t(key, params)`
+  with `{placeholder}` interpolation and `Intl.PluralRules`, and falls back to
+  English for missing keys.
+- `src/services/localization/translator.js` is the non-React bridge used by the
+  API client, formatters, and role/permission labels.
+- `src/theme/applyLanguage.js` writes `lang` and `dir` to `<html>` (`dir="rtl"`
+  for Arabic) and updates the meta description; `src/styles/tokens.css` switches
+  to IBM Plex Sans Arabic in RTL, `src/styles/rtl.css` mirrors directional icons
+  and transforms, and CSS layout properties use logical equivalents throughout.
+- `src/utils/format.js` formats dates and numbers with `ar-u-nu-latn` in Arabic
+  so digits stay Latin (`123`).
+
+All frontend-owned UI labels are translated. Content stored in SQLite (product,
+category, and brand names, descriptions, payment notes) and server-side
+validation/exception messages stay in English.
+
 Production build:
 
 ```powershell
@@ -119,11 +144,18 @@ routes such as `/shop/:productId` and `/orders/:orderId` resolve to
 | `/orders`          | Order history                                                  | Protected      |
 | `/orders/:orderId` | Recorded order detail                                          | Protected      |
 | `/profile`         | Account details and session                                    | Protected      |
+| `/admin`           | Management overview                                            | Admin/Manager  |
+| `/admin/users`     | User list, account edits, and role assignment                  | Admin          |
+| `/admin/products`  | Product create/edit/delete                                     | Admin/Manager  |
+| `/admin/orders`    | All orders and status updates                                  | Admin/Manager  |
 | `/credits`         | Photography, font, and licence credits                         | Public         |
 | any unknown path   | Designed 404                                                   | Public         |
 
 Protected routes share a layout route that redirects anonymous visitors to
 sign-in and returns them to the page they requested after login.
+
+Management routes are permission-gated in the UI (role/permissions come from `GET /api/users/me`).
+After an admin changes a user's role, that user must sign in again to refresh JWT role claims.
 
 ## Code map
 
@@ -132,13 +164,13 @@ src/
   app/            router, app shell, route error page
   components/     shared UI and layout
   content/        static site copy, demo notes, and order-status tones
-  context/        auth, cart, catalogue, toast, and provider wiring
+  context/        auth, cart, catalogue, language, toast, and provider wiring
   features/       catalogue filters, API-to-view models, and product gallery
   hooks/          API resource, document title, and other hooks
   pages/          route-level screens
-  services/       centralized API client and feature services
-  styles/         palette, tokens, reset/base, layout, components, pages
-  theme/          developer-only theme config and document bootstrap
+  services/       centralized API client, feature services, and label loading
+  styles/         palette, tokens, reset/base, layout, components, pages, RTL
+  theme/          theme and language config and document bootstrap
   utils/          formatting and JWT helpers
 public/
   images/         local product and editorial photography
@@ -163,6 +195,7 @@ account cannot flash on screen after a user change.
 - `GET /api/categories` supplies the department names, slugs, blurbs, preview
   images, and navigation ordering. The frontend only shows rows where
   `showInNav` is true.
+- `GET /api/brands` supplies brand ids/names for the management product form.
 - `GET /api/payment-methods` supplies the active checkout methods and their
   notes. The UI currently seeds two methods, Cash on delivery and Bank transfer.
 - Login returns a camel-cased `token` field after JSON serialization.
@@ -223,7 +256,7 @@ account cannot flash on screen after a user change.
 The following were run against the live API and Vite dev server:
 
 - `npm run lint` — passed with no errors.
-- `npm run build` — passed; 81 modules transformed.
+- `npm run build` — passed; 95 modules transformed.
 - `dotnet build Shopii.API/Shopii.API.csproj` — passed with no warnings or
   errors.
 - Headless Edge checks rendered the home, catalogue, category filter, product

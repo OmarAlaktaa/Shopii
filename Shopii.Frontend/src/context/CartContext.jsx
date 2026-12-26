@@ -11,6 +11,7 @@ import * as cartService from '../services/carts/cartService.js'
 import { isAbortError } from '../services/api/client.js'
 import { useAuth } from './AuthContext.jsx'
 import { useToast } from './ToastContext.jsx'
+import { translate } from '../services/localization/translator.js'
 
 const CartContext = createContext(null)
 
@@ -86,7 +87,7 @@ export function CartProvider({ children }) {
   const addItem = useCallback(
     async (productId, quantity = 1) => {
       if (!isAuthenticated || !requestKey) {
-        const authError = new Error('Sign in to add items to your bag.')
+        const authError = new Error(translate('common.cartToast.signIn'))
         authError.code = 'AUTH_REQUIRED'
         throw authError
       }
@@ -97,10 +98,10 @@ export function CartProvider({ children }) {
         if (mounted.current) {
           setResult({ key: requestKey, cart: next, error: null })
         }
-        pushToast('Added to your bag.', 'success')
+        pushToast(translate('common.cartToast.added'), 'success')
         return next
       } catch (caught) {
-        pushToast(caught.message || 'Could not add that to your bag.', 'error')
+        pushToast(caught.message || translate('common.cartToast.addError'), 'error')
         throw caught
       } finally {
         if (mounted.current) setPendingProductId(null)
@@ -120,7 +121,7 @@ export function CartProvider({ children }) {
         }
         return next
       } catch (caught) {
-        pushToast(caught.message || 'Could not update the quantity.', 'error')
+        pushToast(caught.message || translate('common.cartToast.updateError'), 'error')
         throw caught
       } finally {
         if (mounted.current) setPendingProductId(null)
@@ -137,10 +138,10 @@ export function CartProvider({ children }) {
         if (mounted.current && requestKey) {
           setResult({ key: requestKey, cart: next, error: null })
         }
-        pushToast('Removed from your bag.', 'info')
+        pushToast(translate('common.cartToast.removed'), 'info')
         return next
       } catch (caught) {
-        pushToast(caught.message || 'Could not remove that item.', 'error')
+        pushToast(caught.message || translate('common.cartToast.removeError'), 'error')
         throw caught
       } finally {
         if (mounted.current) setPendingProductId(null)

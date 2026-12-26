@@ -1,0 +1,58 @@
+/* Right-to-left adjustments for Arabic. Base spacing, alignment, borders, and
+   positioning use logical properties; these rules cover directional transforms
+   and icons that cannot be expressed with logical properties alone. */
+
+@keyframes menu-in-rtl {
+  from {
+    transform: translateX(100%);
+  }
+  to {
+    transform: translateX(0);
+  }
+}
+
+@keyframes filter-in-rtl {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(0);
+  }
+}
+
+[dir="rtl"] .mobile-menu[open] {
+  animation-name: menu-in-rtl;
+}
+
+[dir="rtl"] .filter-dialog[open] {
+  animation-name: filter-in-rtl;
+}
+
+[dir="rtl"] .account-monogram span {
+  transform: translateX(50%);
+}
+
+[dir="rtl"] .account-links a:hover svg {
+  transform: translateX(-2px);
+}
+
+[dir="rtl"] .icon[data-icon="arrow-right"],
+[dir="rtl"] .icon[data-icon="arrow-up-right"],
+[dir="rtl"] .icon[data-icon="chevron-left"],
+[dir="rtl"] .icon[data-icon="chevron-right"],
+[dir="rtl"] .icon[data-icon="logout"] {
+  transform: scaleX(-1);
+}
+
+[dir="rtl"] .account-links a:hover .icon[data-icon="arrow-right"] {
+  transform: scaleX(-1) translateX(2px);
+}
+
+[dir="rtl"] .media-fallback span,
+[dir="rtl"] .credits-stamp {
+  transform: rotate(7deg);
+}
+
+[dir="rtl"] .hero__stamp {
+  transform: rotate(-7deg);
+}

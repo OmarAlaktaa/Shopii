@@ -1,5 +1,4 @@
 ﻿using Microsoft.Extensions.Configuration;
-using Microsoft.IdentityModel.JsonWebTokens;
 using Microsoft.IdentityModel.Tokens;
 using Shopii.Application.Interfaces.Services;
 using Shopii.Domain.Entities.Users;
@@ -17,7 +16,7 @@ namespace Shopii.Infrastructure.Authentication
             _configuration = configuration;
         }
 
-        public string GenerateToken(User user)
+        public AccessTokenResult GenerateAccessToken(User user)
         {
             ArgumentNullException.ThrowIfNull(user);
 
@@ -97,17 +96,19 @@ namespace Shopii.Infrastructure.Authentication
                 SecurityAlgorithms.HmacSha256);
 
             var now = DateTime.UtcNow;
+            var expiresAtUtc = now.AddMinutes(minutes);
 
             var token = new JwtSecurityToken(
                 issuer: issuer,
                 audience: audience,
                 claims: claims,
                 notBefore: now,
-                expires: now.AddMinutes(minutes),
+                expires: expiresAtUtc,
                 signingCredentials: credentials);
 
-            return new JwtSecurityTokenHandler()
-                .WriteToken(token);
+            return new AccessTokenResult(
+                new JwtSecurityTokenHandler().WriteToken(token),
+                expiresAtUtc);
         }
     }
 }

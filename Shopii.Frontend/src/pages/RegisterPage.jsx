@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Link, Navigate, useLocation, useSearchParams } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext.jsx'
+import { useLanguage } from '../context/LanguageContext.jsx'
 import { useDocumentTitle } from '../hooks/useDocumentTitle.js'
 import { safeInternalPath } from '../utils/format.js'
 import { PasswordField, TextField } from '../components/common/Field.jsx'
@@ -8,11 +9,13 @@ import { Icon } from '../components/common/Icon.jsx'
 import { Notice } from '../components/common/PageParts.jsx'
 import { PageLoader, Spinner } from '../components/common/Spinner.jsx'
 import { AuthShell } from '../components/layout/AuthShell.jsx'
+import { translate } from '../services/localization/translator.js'
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 
 export function RegisterPage() {
-  useDocumentTitle('Create an account')
+  const { t } = useLanguage()
+  useDocumentTitle(t('register.doc.title'))
   const { signUp, isAuthenticated, isInitializing } = useAuth()
   const location = useLocation()
   const [searchParams] = useSearchParams()
@@ -32,7 +35,7 @@ export function RegisterPage() {
   if (isInitializing) {
     return (
       <div className="container section">
-        <PageLoader label="Checking your session" />
+        <PageLoader label={t('common.loading.session')} />
       </div>
     )
   }
@@ -44,11 +47,11 @@ export function RegisterPage() {
   async function handleSubmit(event) {
     event.preventDefault()
     const nextErrors = {}
-    if (!email.trim()) nextErrors.email = 'Enter an email address.'
-    else if (!EMAIL_PATTERN.test(email.trim())) nextErrors.email = 'Enter a valid email address.'
-    if (!password) nextErrors.password = 'Enter a password.'
-    else if (password.length < 8) nextErrors.password = 'Use at least 8 characters.'
-    if (password !== confirm) nextErrors.confirm = 'The passwords do not match.'
+    if (!email.trim()) nextErrors.email = translate('register.validation.emailRequired')
+    else if (!EMAIL_PATTERN.test(email.trim())) nextErrors.email = translate('register.validation.emailInvalid')
+    if (!password) nextErrors.password = translate('register.validation.passwordRequired')
+    else if (password.length < 8) nextErrors.password = translate('register.validation.passwordShort')
+    if (password !== confirm) nextErrors.confirm = translate('register.validation.mismatch')
 
     setErrors(nextErrors)
     if (Object.keys(nextErrors).length > 0) return
@@ -59,7 +62,7 @@ export function RegisterPage() {
       await signUp(email.trim(), password)
       setCreated(true)
     } catch (caught) {
-      setFormError(caught.message || 'We couldn’t create your account. Please try again.')
+      setFormError(caught.message || translate('register.errorFallback'))
     } finally {
       setSubmitting(false)
     }
@@ -68,12 +71,12 @@ export function RegisterPage() {
   if (created) {
     return (
       <AuthShell
-        eyebrow="Account created"
-        title="You’re all set."
-        lede="Your account has been created. Sign in to continue."
+        eyebrow={t('register.createdTitle')}
+        title={t('register.createdLede')}
+        lede={t('register.createdBody')}
         footer={
           <p className="auth-switch">
-            Already have an account? <Link to="/login">Sign in</Link>
+            {t('register.hasAccount')} <Link to="/login">{t('register.signIn')}</Link>
           </p>
         }
       >
@@ -82,17 +85,17 @@ export function RegisterPage() {
             <Icon name="check" size={24} />
           </span>
           <div>
-            <h2>Your account is ready.</h2>
-            <p>Use your email and password to sign in.</p>
+            <h2>{t('register.readyTitle')}</h2>
+            <p>{t('register.readyBody')}</p>
           </div>
         </div>
 
         <div className="auth-success__actions">
           <Link to="/login" className="btn btn--dark">
-            Sign in
+            {t('register.signIn')}
           </Link>
           <Link to="/shop" className="btn btn--outline">
-            Browse the shop
+            {t('register.browse')}
           </Link>
         </div>
       </AuthShell>
@@ -101,21 +104,21 @@ export function RegisterPage() {
 
   return (
     <AuthShell
-      eyebrow="Create an account"
-      title="Create your account."
-      lede="Save items to your bag and track your orders."
+      eyebrow={t('register.eyebrow')}
+      title={t('register.title')}
+      lede={t('register.lede')}
       footer={
         <p className="auth-switch">
-          Already have an account?{' '}
+          {t('register.hasAccount')}{' '}
           <Link to={`/login${returnTo !== '/' ? `?returnTo=${encodeURIComponent(returnTo)}` : ''}`}>
-            Sign in
+            {t('register.signIn')}
           </Link>
         </p>
       }
     >
       <form className="auth-form" onSubmit={handleSubmit} noValidate>
         {formError ? (
-          <Notice tone="error" title="We couldn’t create your account">
+          <Notice tone="error" title={t('register.errorTitle')}>
             {formError}
           </Notice>
         ) : null}
@@ -123,7 +126,7 @@ export function RegisterPage() {
         <TextField
           id="register-email"
           name="email"
-          label="Email address"
+          label={t('register.email')}
           type="email"
           autoComplete="email"
           value={email}
@@ -134,18 +137,18 @@ export function RegisterPage() {
         <PasswordField
           id="register-password"
           name="password"
-          label="Password"
+          label={t('register.password')}
           autoComplete="new-password"
           value={password}
           onChange={(event) => setPassword(event.target.value)}
           error={errors.password}
-          hint="At least 8 characters."
+          hint={t('register.passwordHint')}
         />
 
         <PasswordField
           id="register-confirm"
           name="confirm"
-          label="Confirm password"
+          label={t('register.confirmPassword')}
           autoComplete="new-password"
           value={confirm}
           onChange={(event) => setConfirm(event.target.value)}
@@ -155,10 +158,10 @@ export function RegisterPage() {
         <button type="submit" className="btn btn--dark btn--wide" disabled={submitting}>
           {submitting ? (
             <>
-              <Spinner label="Creating account" size="sm" /> Creating account…
+              <Spinner label={t('register.creatingLabel')} size="sm" /> {t('register.creating')}
             </>
           ) : (
-            'Create account'
+            t('register.button')
           )}
         </button>
       </form>

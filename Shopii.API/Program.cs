@@ -31,6 +31,7 @@ try
     builder.Services.AddSwaggerDocumentation();
     builder.Services.AddJwtAuthentication(builder.Configuration);
 
+    builder.Services.AddSingleton<LabelCatalog>();
     builder.Services.AddHttpContextAccessor();
     builder.Services.AddScoped<ICurrentUserService, CurrentUserService>();
     builder.Services.AddScoped<ICorrelationContext, HttpCorrelationContext>();

@@ -1,5 +1,6 @@
 import { useCallback } from 'react'
 import { Link, useParams, useSearchParams } from 'react-router-dom'
+import { useLanguage } from '../context/LanguageContext.jsx'
 import { useCatalog } from '../features/products/useCatalog.js'
 import { useApiResource } from '../hooks/useApiResource.js'
 import { useDocumentTitle } from '../hooks/useDocumentTitle.js'
@@ -13,6 +14,7 @@ import { StatusPill } from '../components/common/StatusPill.jsx'
 import { EmptyState, ErrorState } from '../components/common/States.jsx'
 
 export function OrderDetailPage() {
+  const { t } = useLanguage()
   const { orderId } = useParams()
   const { productById } = useCatalog()
   const [searchParams] = useSearchParams()
@@ -21,7 +23,7 @@ export function OrderDetailPage() {
   const load = useCallback(({ signal }) => getOrder(orderId, { signal }), [orderId])
   const { data: order, status, error, reload } = useApiResource(load)
 
-  useDocumentTitle(order ? `Order ${formatOrderNumber(order.orderId)}` : 'Order')
+  useDocumentTitle(order ? t('orderDetail.doc.order', { number: formatOrderNumber(order.orderId) }) : t('orderDetail.doc.default'))
 
   if (status === 'loading') {
     return (
@@ -41,7 +43,7 @@ export function OrderDetailPage() {
   if (status === 'error' && error?.status !== 404) {
     return (
       <div className="container section">
-        <ErrorState title="This order could not be loaded" message={error?.message} onRetry={reload} />
+        <ErrorState title={t('orderDetail.errorTitle')} message={error?.message} onRetry={reload} />
       </div>
     )
   }
@@ -51,11 +53,11 @@ export function OrderDetailPage() {
       <div className="container section">
         <EmptyState
           icon="package"
-          title="We could not find that order."
-          message="It may belong to another account, or the link may be out of date."
+          title={t('orderDetail.emptyTitle')}
+          message={t('orderDetail.emptyBody')}
           action={
             <Link to="/orders" className="btn btn--dark">
-              Back to your orders
+              {t('orderDetail.back')}
             </Link>
           }
         />
@@ -70,8 +72,8 @@ export function OrderDetailPage() {
     <div className="container order-detail">
       <Breadcrumbs
         items={[
-          { label: 'Home', to: '/' },
-          { label: 'Orders', to: '/orders' },
+          { label: t('orderDetail.breadcrumb.home'), to: '/' },
+          { label: t('orderDetail.breadcrumb.orders'), to: '/orders' },
           { label: formatOrderNumber(order.orderId) },
         ]}
       />
@@ -82,25 +84,26 @@ export function OrderDetailPage() {
             <Icon name="check" size={22} />
           </span>
           <div>
-            <p className="eyebrow">Order placed</p>
-            <h2>Thank you for your order.</h2>
-            <p>Your order has been placed and your bag has been cleared.</p>
+            <p className="eyebrow">{t('orderDetail.placedTitle')}</p>
+            <h2>{t('orderDetail.placedLede')}</h2>
+            <p>{t('orderDetail.placedBody')}</p>
           </div>
         </div>
       ) : null}
 
       <PageIntro
-        eyebrow={`Order ${formatOrderNumber(order.orderId)}`}
-        title={placed ? 'Thank you for your order.' : 'Order details'}
-        lede={`Placed ${formatLongDate(order.createdAt)} · ${itemCount} ${
-          itemCount === 1 ? 'object' : 'objects'
-        }`}
+        eyebrow={t('orderDetail.eyebrow', { number: formatOrderNumber(order.orderId) })}
+        title={placed ? t('orderDetail.title') : t('orderDetail.detailsTitle')}
+        lede={t('orderDetail.placedOn', {
+          date: formatLongDate(order.createdAt),
+          count: t('common.object', { count: itemCount }),
+        })}
         aside={<StatusPill statusId={order.orderStatusId} title={order.statusTitle} />}
       />
 
       <div className="order-detail__layout">
-        <section className="order-detail__items" aria-label="Order items">
-          <h2 className="order-detail__section-title">Items in this order</h2>
+        <section className="order-detail__items" aria-label={t('orderDetail.itemsAria')}>
+          <h2 className="order-detail__section-title">{t('orderDetail.itemsTitle')}</h2>
           <ul className="order-items">
             {items.map((item) => {
               const meta = productById.get(item.productId)?.meta
@@ -122,12 +125,13 @@ export function OrderDetailPage() {
                   </div>
                   <div className="order-item__body">
                     <p className="eyebrow">
-                      {meta?.brandName ?? 'Shopii'} {meta ? `· ${formatCurrency(item.unitPrice)} each` : ''}
+                      {meta?.brandName ?? t('common.brand')}{' '}
+                      {meta ? `· ${formatCurrency(item.unitPrice)} ${t('common.each')}` : ''}
                     </p>
                     <h3>
                       {href ? <Link to={href}>{item.productName}</Link> : item.productName}
                     </h3>
-                    <p className="order-item__qty">Quantity {item.quantity}</p>
+                    <p className="order-item__qty">{t('orderDetail.quantity', { count: item.quantity })}</p>
                   </div>
                   <span className="order-item__total">{formatCurrency(item.lineTotal)}</span>
                 </li>
@@ -136,34 +140,34 @@ export function OrderDetailPage() {
           </ul>
         </section>
 
-        <aside className="order-summary" aria-label="Order summary">
-          <h2 className="order-detail__section-title">Summary</h2>
+        <aside className="order-summary" aria-label={t('orderDetail.summaryAria')}>
+          <h2 className="order-detail__section-title">{t('orderDetail.summary')}</h2>
           <dl className="summary-lines">
             <div>
-              <dt>Subtotal</dt>
+              <dt>{t('orderDetail.subtotal')}</dt>
               <dd>{formatCurrency(order.totalAmount)}</dd>
             </div>
           </dl>
           <div className="summary-total">
-            <span>Total</span>
+            <span>{t('orderDetail.total')}</span>
             <strong>{formatCurrency(order.totalAmount)}</strong>
           </div>
           <dl className="order-facts">
             <div>
-              <dt>Payment method</dt>
-              <dd>{order.payment?.paymentMethodTitle ?? '—'}</dd>
+              <dt>{t('orderDetail.paymentMethod')}</dt>
+              <dd>{order.payment?.paymentMethodTitle ?? t('common.emDash')}</dd>
             </div>
             <div>
-              <dt>Status</dt>
+              <dt>{t('orderDetail.status')}</dt>
               <dd>{order.statusTitle}</dd>
             </div>
           </dl>
           <div className="order-summary__actions">
             <Link to="/orders" className="btn btn--outline">
-              View all orders
+              {t('orderDetail.viewAll')}
             </Link>
             <Link to="/shop" className="btn btn--dark">
-              Continue shopping
+              {t('orderDetail.continue')}
             </Link>
           </div>
         </aside>

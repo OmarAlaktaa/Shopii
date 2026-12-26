@@ -10,10 +10,13 @@ import { Price } from "../components/common/Price.jsx";
 import { SectionHead } from "../components/common/PageParts.jsx";
 import { ProductGridSkeleton } from "../components/common/Skeleton.jsx";
 import { ErrorState, SetupNotice } from "../components/common/States.jsx";
+import { useLanguage } from "../context/LanguageContext.jsx";
 
 function heroFromProducts(products) {
   return (
-    products.find((product) => product.meta.featured === 1) ?? products[0] ?? null
+    products.find((product) => product.meta.featured === 1) ??
+    products[0] ??
+    null
   );
 }
 
@@ -26,6 +29,8 @@ function fillToFour(primary, all) {
 }
 
 export function HomePage() {
+  const { t } = useLanguage();
+
   useDocumentTitle(null);
   const { products, navCategories, status, error, reload } = useCatalog();
   const hero = heroFromProducts(products);
@@ -54,38 +59,41 @@ export function HomePage() {
       <section className="hero">
         <div className="container hero__inner">
           <div className="hero__copy">
-            <p className="eyebrow">The Shopii edit · {SITE.volume}</p>
+            <p className="eyebrow">
+              {t("home.docTagline", { volume: SITE.volume })}
+            </p>
             <h1 className="hero__title">
-              Objects for a
+              {t("home.hero.titleBefore")}
               <span>
-                <em>slower</em> everyday.
+                <em>{t("home.hero.titleEm")}</em> {t("home.hero.titleAfter")}
               </span>
             </h1>
-            <p className="hero__lede">
-              A small, considered collection of things that earn their place:
-              good sound, better layers, and objects for the rooms you actually
-              live in.
-            </p>
+            <p className="hero__lede">{t("home.hero.body")}</p>
             <div className="hero__actions">
               <Link to="/shop" className="btn btn--dark">
-                Shop the edit
+                {t("home.hero.primary")}
               </Link>
               <Link to="/#standard" className="text-link">
-                Read the standard <Icon name="arrow-right" size={15} />
+                {t("home.hero.secondary")} <Icon name="arrow-right" size={15} />
               </Link>
             </div>
             <dl className="hero__stats">
               <div>
-                <dt>{String(products.length).padStart(2, "0")}</dt>
-                <dd>Objects in the edit</dd>
+                <dt>
+                  {String(products.length).padStart(
+                    2,
+                    t("catalog.minPlaceholder"),
+                  )}
+                </dt>
+                <dd>{t("home.stats.objects")}</dd>
               </div>
               <div>
                 <dt>{navCategories.length}</dt>
-                <dd>Departments</dd>
+                <dd>{t("home.stats.departments")}</dd>
               </div>
               <div>
-                <dt>No. 04</dt>
-                <dd>Winter 2026</dd>
+                <dt>{t("home.stats.no")}</dt>
+                <dd>{t("home.stats.season")}</dd>
               </div>
             </dl>
           </div>
@@ -100,14 +108,15 @@ export function HomePage() {
                   >
                     <ProductImage
                       src={hero.meta.images[0]}
-                      alt={`${hero.name} by ${hero.meta.brandName}`}
+                      alt={t("home.hero.alt", {
+                        name: hero.name,
+                        brand: hero.meta.brandName,
+                      })}
                       className="hero__image"
                       priority
                     />
                   </Link>
-                  <span className="hero__index">
-                    No. 01 / Cover object
-                  </span>
+                  <span className="hero__index">{t("home.stats.cover")}</span>
                   <div className="hero__caption">
                     <span>{hero.name}</span>
                     <Price
@@ -118,27 +127,29 @@ export function HomePage() {
                 </>
               ) : (
                 <>
-                  <div className="media-fallback hero__image" role="img" aria-label="Shopii">
-                    <span>Shopii</span>
+                  <div
+                    className="media-fallback hero__image"
+                    role="img"
+                    aria-label={t("common.brand")}
+                  >
+                    <span>{t("common.brand")}</span>
                   </div>
-                  <span className="hero__index">
-                    No. 01 / Cover object
-                  </span>
+                  <span className="hero__index">{t("home.stats.cover")}</span>
                   <div className="hero__caption">
-                    <span>The edit is loading</span>
+                    <span>{t("home.loading")}</span>
                   </div>
                 </>
               )}
             </div>
             <span className="hero__stamp" aria-hidden="true">
-              Shopii
+              {t("common.brand")}
               <span>SS / 26</span>
             </span>
           </div>
         </div>
       </section>
 
-      <div className="ticker" aria-label="Departments">
+      <div className="ticker" aria-label={t("home.stats.departments")}>
         <div className="container ticker__inner">
           {navCategories.map((category) => (
             <Link
@@ -156,7 +167,7 @@ export function HomePage() {
         <section className="section">
           <div className="container">
             <ErrorState
-              title="We couldn’t load the catalog"
+              title={t("home.errorTitle")}
               message={error?.message}
               onRetry={reload}
             />
@@ -176,11 +187,11 @@ export function HomePage() {
         <section className="section">
           <div className="container">
             <SectionHead
-              eyebrow="New this week"
-              title="The latest additions to the edit."
+              eyebrow={t("home.new.eyebrow")}
+              title={t("home.new.title")}
               action={
                 <Link to="/shop?sort=newest" className="text-link">
-                  All new in <Icon name="arrow-right" size={15} />
+                  {t("home.new.action")} <Icon name="arrow-right" size={15} />
                 </Link>
               }
             />
@@ -194,11 +205,11 @@ export function HomePage() {
           <section className="section">
             <div className="container">
               <SectionHead
-                eyebrow="New this week"
-                title="The latest additions to the edit."
+                eyebrow={t("home.new.eyebrow")}
+                title={t("home.new.title")}
                 action={
                   <Link to="/shop?sort=newest" className="text-link">
-                    All new in <Icon name="arrow-right" size={15} />
+                    {t("home.new.action")} <Icon name="arrow-right" size={15} />
                   </Link>
                 }
               />
@@ -224,11 +235,12 @@ export function HomePage() {
           <section className="section section--tight">
             <div className="container">
               <SectionHead
-                eyebrow="Most wanted"
-                title="The ones that keep leaving the shelf."
+                eyebrow={t("home.wanted.eyebrow")}
+                title={t("home.wanted.title")}
                 action={
                   <Link to="/shop?sort=rating" className="text-link">
-                    Shop all objects <Icon name="arrow-right" size={15} />
+                    {t("home.wanted.action")}{" "}
+                    <Icon name="arrow-right" size={15} />
                   </Link>
                 }
               />
@@ -258,6 +270,8 @@ export function HomePage() {
 }
 
 function DepartmentIndex({ categories, products }) {
+  const { t } = useLanguage();
+
   const [activeId, setActiveId] = useState(categories[0]?.id ?? null);
   const active =
     categories.find((category) => category.id === activeId) ?? categories[0];
@@ -274,11 +288,11 @@ function DepartmentIndex({ categories, products }) {
     <section className="section departments" id="departments">
       <div className="container">
         <SectionHead
-          eyebrow={`${categories.length} departments`}
-          title="A place for everything."
+          eyebrow={t("common.department", { count: categories.length })}
+          title={t("home.room.title")}
           action={
             <Link to="/shop" className="text-link">
-              Browse the full edit <Icon name="arrow-right" size={15} />
+              {t("home.room.action")} <Icon name="arrow-right" size={15} />
             </Link>
           }
         />
@@ -323,21 +337,23 @@ function DepartmentIndex({ categories, products }) {
 }
 
 function StandardBand() {
+  const { t } = useLanguage();
+
   const principles = [
     {
-      number: "01",
-      title: "Useful first",
-      copy: "If it does not earn its place, it does not make the edit. Simple as that.",
+      number: t("home.principles.01.no"),
+      title: t("home.principles.01.title"),
+      copy: t("home.principles.01.body"),
     },
     {
-      number: "02",
-      title: "Honest materials",
-      copy: "Things that show their age well: wood, wool, aluminium, stone, good cotton.",
+      number: t("home.principles.02.no"),
+      title: t("home.principles.02.title"),
+      copy: t("home.principles.02.body"),
     },
     {
-      number: "03",
-      title: "Designed to stay",
-      copy: "Fewer objects, better made, kept for longer. The opposite of a seasonal haul.",
+      number: t("home.principles.03.no"),
+      title: t("home.principles.03.title"),
+      copy: t("home.principles.03.body"),
     },
   ];
 
@@ -345,19 +361,16 @@ function StandardBand() {
     <section className="standard" id="standard">
       <div className="container standard__inner">
         <div className="standard__lead">
-          <p className="eyebrow">The Shopii standard</p>
+          <p className="eyebrow">{t("home.standard.eyebrow")}</p>
           <h2>
-            Buy less.
+            {t("home.standard.title1")}
             <br />
-            Choose <em>well.</em>
+            {t("home.standard.title2Before")}{" "}
+            <em>{t("home.standard.title2Em")}</em>
             <br />
-            Let it age.
+            {t("home.standard.title3")}
           </h2>
-          <p className="standard__copy">
-            A shop should feel like a point of view, not an inventory. Every
-            object here has been chosen for how it works, how it wears, and
-            whether it is worth the room it takes up.
-          </p>
+          <p className="standard__copy">{t("home.standard.body")}</p>
         </div>
 
         <ol className="standard__list">
@@ -377,29 +390,27 @@ function StandardBand() {
 }
 
 function RoomFeature({ picks, category }) {
+  const { t } = useLanguage();
+
   return (
     <section className="room">
       <div className="container room__grid">
         <figure className="room__figure">
           <img
             src="/images/editorial/reading-room.jpg"
-            alt="A calm interior in warm natural light"
+            alt={t("home.editorial.alt")}
             loading="lazy"
           />
           <figcaption>
-            <span>The reading room</span>
-            <span>Assembled slowly</span>
+            <span>{t("home.editorial.title")}</span>
+            <span>{t("home.editorial.eyebrow")}</span>
           </figcaption>
         </figure>
 
         <div className="room__copy">
-          <p className="eyebrow">A room, assembled</p>
-          <h2>For the hours after the day is done.</h2>
-          <p>
-            A warm pool of light. A pot for the fern. A frame for the people you
-            keep close. The best rooms are not bought in a weekend — they are
-            assembled over years, one considered object at a time.
-          </p>
+          <p className="eyebrow">{t("home.editorial.heading")}</p>
+          <h2>{t("home.editorial.lede")}</h2>
+          <p>{t("home.editorial.body")}</p>
 
           <ul className="room__picks">
             {picks.map((product) => (
@@ -417,7 +428,9 @@ function RoomFeature({ picks, category }) {
             to={category ? `/shop?category=${category.id}` : "/shop"}
             className="btn btn--outline"
           >
-            Shop {category?.name ?? "the edit"}
+            {category
+              ? t("home.departments.shop", { category: category.name })
+              : t("home.departments.shopEdit")}
           </Link>
         </div>
       </div>

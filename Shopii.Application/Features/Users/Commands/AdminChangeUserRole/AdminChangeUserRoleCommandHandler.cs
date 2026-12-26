@@ -1,6 +1,7 @@
 using MediatR;
 using Shopii.Application.Common.Authorization;
 using Shopii.Application.Features.Users.DTOs;
+using Shopii.Application.Interfaces.Authentication;
 using Shopii.Application.Interfaces.Persistence;
 using Shopii.Application.Interfaces.Services;
 
@@ -12,15 +13,18 @@ namespace Shopii.Application.Features.Users.Commands.AdminChangeUserRole
         private readonly IUserRepository _userRepository;
         private readonly IRoleRepository _roleRepository;
         private readonly ICurrentUserService _currentUserService;
+        private readonly IRefreshTokenService? _refreshTokenService;
 
         public AdminChangeUserRoleCommandHandler(
             IUserRepository userRepository,
             IRoleRepository roleRepository,
-            ICurrentUserService currentUserService)
+            ICurrentUserService currentUserService,
+            IRefreshTokenService? refreshTokenService = null)
         {
             _userRepository = userRepository;
             _roleRepository = roleRepository;
             _currentUserService = currentUserService;
+            _refreshTokenService = refreshTokenService;
         }
 
         public async Task<UserDTO> Handle(
@@ -88,6 +92,14 @@ namespace Shopii.Application.Features.Users.Commands.AdminChangeUserRole
             target.UpdatedAt = DateTime.UtcNow;
 
             await _userRepository.UpdateAsync(target, cancellationToken);
+
+            if (_refreshTokenService != null)
+            {
+                await _refreshTokenService.RevokeActiveByUserIdAsync(
+                    target.UserId,
+                    "RoleChanged",
+                    cancellationToken);
+            }
 
             return target.ToDTO();
         }

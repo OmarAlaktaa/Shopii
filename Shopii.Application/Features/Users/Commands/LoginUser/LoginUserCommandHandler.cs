@@ -1,18 +1,20 @@
-using MediatR;
+﻿using MediatR;
 using Microsoft.Extensions.Logging;
 using Shopii.Application.Common.Auditing;
 using Shopii.Application.Common.Logging;
+using Shopii.Application.Features.Users.DTOs;
 using Shopii.Application.Interfaces.Authentication;
 using Shopii.Application.Interfaces.Persistence;
 using Shopii.Application.Interfaces.Services;
 
 namespace Shopii.Application.Features.Users.Commands.LoginUser
 {
-    public class LoginUserCommandHandler : IRequestHandler<LoginUserCommand, string>
+    public class LoginUserCommandHandler : IRequestHandler<LoginUserCommand, AuthSessionResult>
     {
         private readonly IUserRepository _userRepository;
         private readonly IPasswordHasher _passwordHasher;
         private readonly ITokenService _tokenService;
+        private readonly IRefreshTokenService _refreshTokenService;
         private readonly IAuditLogger _auditLogger;
         private readonly ILogger<LoginUserCommandHandler> _logger;
 
@@ -20,17 +22,19 @@ namespace Shopii.Application.Features.Users.Commands.LoginUser
             IUserRepository userRepository,
             IPasswordHasher passwordHasher,
             ITokenService tokenService,
+            IRefreshTokenService refreshTokenService,
             IAuditLogger auditLogger,
             ILogger<LoginUserCommandHandler> logger)
         {
             _userRepository = userRepository;
             _passwordHasher = passwordHasher;
             _tokenService = tokenService;
+            _refreshTokenService = refreshTokenService;
             _auditLogger = auditLogger;
             _logger = logger;
         }
 
-        public async Task<string> Handle(
+        public async Task<AuthSessionResult> Handle(
             LoginUserCommand request,
             CancellationToken cancellationToken)
         {
@@ -83,10 +87,11 @@ namespace Shopii.Application.Features.Users.Commands.LoginUser
             user.LastLogin = DateTime.UtcNow;
             await _userRepository.UpdateAsync(user, cancellationToken);
 
-            // Generate the token before writing the success audit. If token
+            // Generate tokens before writing the success audit. If token
             // generation fails, the audit trail must not claim a successful
             // login.
-            var token = _tokenService.GenerateToken(user);
+            var accessToken = _tokenService.GenerateAccessToken(user);
+            var refreshToken = await _refreshTokenService.IssueAsync(user, cancellationToken);
 
             await _auditLogger.LogAsync(
                 new AuditEvent(
@@ -98,7 +103,11 @@ namespace Shopii.Application.Features.Users.Commands.LoginUser
 
             _logger.LogUserAuthenticated(user.UserId);
 
-            return token;
+            return new AuthSessionResult(
+                accessToken.Token,
+                accessToken.ExpiresAtUtc,
+                refreshToken.RefreshToken,
+                refreshToken.ExpiresAtUtc);
         }
     }
 }

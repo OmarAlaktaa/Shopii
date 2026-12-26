@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Link, Navigate, useLocation, useNavigate, useSearchParams } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext.jsx'
+import { useLanguage } from '../context/LanguageContext.jsx'
 import { useToast } from '../context/ToastContext.jsx'
 import { useDocumentTitle } from '../hooks/useDocumentTitle.js'
 import { safeInternalPath } from '../utils/format.js'
@@ -9,11 +10,13 @@ import { Spinner } from '../components/common/Spinner.jsx'
 import { PageLoader } from '../components/common/Spinner.jsx'
 import { Notice } from '../components/common/PageParts.jsx'
 import { AuthShell } from '../components/layout/AuthShell.jsx'
+import { translate } from '../services/localization/translator.js'
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 
 export function LoginPage() {
-  useDocumentTitle('Sign in')
+  const { t } = useLanguage()
+  useDocumentTitle(t('login.doc.title'))
   const { signIn, isAuthenticated, isInitializing } = useAuth()
   const { pushToast } = useToast()
   const navigate = useNavigate()
@@ -33,7 +36,7 @@ export function LoginPage() {
   if (isInitializing) {
     return (
       <div className="container section">
-        <PageLoader label="Checking your session" />
+        <PageLoader label={t('common.loading.session')} />
       </div>
     )
   }
@@ -45,9 +48,9 @@ export function LoginPage() {
   async function handleSubmit(event) {
     event.preventDefault()
     const nextErrors = {}
-    if (!email.trim()) nextErrors.email = 'Enter your email address.'
-    else if (!EMAIL_PATTERN.test(email.trim())) nextErrors.email = 'Enter a valid email address.'
-    if (!password) nextErrors.password = 'Enter your password.'
+    if (!email.trim()) nextErrors.email = translate('login.validation.emailRequired')
+    else if (!EMAIL_PATTERN.test(email.trim())) nextErrors.email = translate('login.validation.emailInvalid')
+    if (!password) nextErrors.password = translate('login.validation.password')
 
     setErrors(nextErrors)
     if (Object.keys(nextErrors).length > 0) return
@@ -56,10 +59,10 @@ export function LoginPage() {
     setSubmitting(true)
     try {
       await signIn(email.trim(), password)
-      pushToast('Welcome back.', 'success')
+      pushToast(translate('login.toast'), 'success')
       navigate(returnTo, { replace: true })
     } catch (caught) {
-      setFormError(caught.message || 'We couldn’t sign you in. Please try again.')
+      setFormError(caught.message || translate('login.errorFallback'))
     } finally {
       setSubmitting(false)
     }
@@ -67,21 +70,21 @@ export function LoginPage() {
 
   return (
     <AuthShell
-      eyebrow="Welcome back"
-      title="Sign in to your account."
-      lede="Access your bag, orders, and account details."
+      eyebrow={t('login.welcome')}
+      title={t('login.title')}
+      lede={t('login.lede')}
       footer={
         <p className="auth-switch">
-          New to Shopii?{' '}
+          {t('login.newHere')}{' '}
           <Link to={`/register${returnTo !== '/' ? `?returnTo=${encodeURIComponent(returnTo)}` : ''}`}>
-            Create an account
+            {t('login.createAccount')}
           </Link>
         </p>
       }
     >
       <form className="auth-form" onSubmit={handleSubmit} noValidate>
         {formError ? (
-          <Notice tone="error" title="Sign-in didn’t work">
+          <Notice tone="error" title={t('login.errorTitle')}>
             {formError}
           </Notice>
         ) : null}
@@ -89,7 +92,7 @@ export function LoginPage() {
         <TextField
           id="login-email"
           name="email"
-          label="Email address"
+          label={t('login.email')}
           type="email"
           autoComplete="email"
           value={email}
@@ -101,7 +104,7 @@ export function LoginPage() {
         <PasswordField
           id="login-password"
           name="password"
-          label="Password"
+          label={t('login.password')}
           autoComplete="current-password"
           value={password}
           onChange={(event) => setPassword(event.target.value)}
@@ -111,10 +114,10 @@ export function LoginPage() {
         <button type="submit" className="btn btn--dark btn--wide" disabled={submitting}>
           {submitting ? (
             <>
-              <Spinner label="Signing in" size="sm" /> Signing in…
+              <Spinner label={t('login.signingInLabel')} size="sm" /> {t('login.signingIn')}
             </>
           ) : (
-            'Sign in'
+            t('login.button')
           )}
         </button>
       </form>

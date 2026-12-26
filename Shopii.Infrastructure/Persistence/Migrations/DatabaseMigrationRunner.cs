@@ -1,4 +1,4 @@
-using Microsoft.Data.Sqlite;
+﻿using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
@@ -22,12 +22,16 @@ public static class DatabaseMigrationRunner
     private const string CountriesMigration =
         "Shopii.Infrastructure.Persistence.Migrations.003_countries.sql";
 
+    private const string RefreshTokensMigration =
+        "Shopii.Infrastructure.Persistence.Migrations.004_refresh_tokens.sql";
+
     private const string StorefrontMetadataMigration = "003_storefront_metadata";
 
     private const string EmailIndexName = "IX_Users_Email_Live";
     private const string DeletedAtIndexName = "IX_Users_DeletedAt";
     private const string AuditLogsTableName = "AuditLogs";
     private const string CountriesTableName = "Countries";
+    private const string RefreshTokensTableName = "RefreshTokens";
     private const string RolesTableName = "User_Roles";
     private const string CustomerRoleTitle = "Customer";
 
@@ -105,6 +109,12 @@ public static class DatabaseMigrationRunner
             cancellationToken);
 
         await ApplyCountriesMigrationAsync(
+            context,
+            connection,
+            logger,
+            cancellationToken);
+
+        await ApplyRefreshTokensMigrationAsync(
             context,
             connection,
             logger,
@@ -276,6 +286,43 @@ public static class DatabaseMigrationRunner
             CountriesMigration);
     }
 
+
+    private static async Task ApplyRefreshTokensMigrationAsync(
+        ShopiiDbContext context,
+        SqliteConnection connection,
+        ILogger logger,
+        CancellationToken cancellationToken)
+    {
+        var alreadyApplied = false;
+
+        await context.Database.OpenConnectionAsync(cancellationToken);
+        try
+        {
+            alreadyApplied = await TableExistsAsync(
+                connection,
+                RefreshTokensTableName,
+                cancellationToken);
+
+            var script = ReadMigrationScript(RefreshTokensMigration);
+            await ExecuteScriptAsync(connection, script, cancellationToken);
+
+            if (!await TableExistsAsync(connection, RefreshTokensTableName, cancellationToken))
+            {
+                throw new InvalidOperationException(
+                    "The RefreshTokens migration ran but the RefreshTokens table is missing.");
+            }
+        }
+        finally
+        {
+            await context.Database.CloseConnectionAsync();
+        }
+
+        logger.LogInformation(
+            alreadyApplied
+                ? "Migration '{Migration}' is already applied."
+                : "Applied migration '{Migration}'.",
+            RefreshTokensMigration);
+    }
     private static async Task ApplyStorefrontMetadataMigrationAsync(
         ShopiiDbContext context,
         SqliteConnection connection,
@@ -459,3 +506,7 @@ public static class DatabaseMigrationRunner
         return await reader.ReadAsync(cancellationToken);
     }
 }
+
+
+
+

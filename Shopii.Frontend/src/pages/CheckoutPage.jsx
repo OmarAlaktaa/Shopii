@@ -10,7 +10,7 @@ import {
   getPaymentMethods,
 } from "../services/products/productService.js";
 import { createOrder } from "../services/orders/orderService.js";
-import { formatCurrency, pluralize } from "../utils/format.js";
+import { formatCurrency } from "../utils/format.js";
 import { Icon } from "../components/common/Icon.jsx";
 import { SelectField, TextField } from "../components/common/Field.jsx";
 import { Notice, PageIntro } from "../components/common/PageParts.jsx";
@@ -18,12 +18,16 @@ import { ProductImage } from "../components/common/ProductImage.jsx";
 import { Skeleton } from "../components/common/Skeleton.jsx";
 import { Spinner } from "../components/common/Spinner.jsx";
 import { EmptyState, ErrorState } from "../components/common/States.jsx";
+import { useLanguage } from '../context/LanguageContext.jsx'
+import { translate } from '../services/localization/translator.js'
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const POSTAL_PATTERN = /^[A-Za-z0-9][A-Za-z0-9 -]{1,11}$/;
 
 export function CheckoutPage() {
-  useDocumentTitle("Checkout");
+  const { t } = useLanguage()
+
+  useDocumentTitle(t('checkout.doc.title'));
   const { user } = useAuth();
   const { cart, status, error, reload, clearLocal, itemCount, subtotal } =
     useCart();
@@ -51,7 +55,7 @@ export function CheckoutPage() {
     address: "",
     city: "",
     postalCode: "",
-    country: "Syria",
+    country: t('checkout.defaultCountry'),
   });
   const [paymentMethodId, setPaymentMethodId] = useState(null);
   const [errors, setErrors] = useState({});
@@ -80,25 +84,27 @@ export function CheckoutPage() {
   }
 
   function validate() {
-    const next = {};
-    if (!form.email.trim()) next.email = "Enter an email address.";
-    else if (!EMAIL_PATTERN.test(form.email.trim()))
-      next.email = "Enter a valid email address.";
 
-    if (!form.firstName.trim()) next.firstName = "Enter a first name.";
-    if (!form.lastName.trim()) next.lastName = "Enter a last name.";
-    if (!form.address.trim()) next.address = "Enter a street address.";
-    if (!form.city.trim()) next.city = "Enter a city.";
-    if (!form.postalCode.trim()) next.postalCode = "Enter a postal code.";
+    const next = {};
+    if (!form.email.trim()) next.email = translate('checkout.validation.emailRequired');
+    else if (!EMAIL_PATTERN.test(form.email.trim()))
+      next.email = translate('checkout.validation.emailInvalid');
+
+    if (!form.firstName.trim()) next.firstName = translate('checkout.validation.firstName');
+    if (!form.lastName.trim()) next.lastName = translate('checkout.validation.lastName');
+    if (!form.address.trim()) next.address = translate('checkout.validation.street');
+    if (!form.city.trim()) next.city = translate('checkout.validation.city');
+    if (!form.postalCode.trim()) next.postalCode = translate('checkout.validation.postalRequired');
     else if (!POSTAL_PATTERN.test(form.postalCode.trim())) {
-      next.postalCode = "Enter a valid postal code.";
+      next.postalCode = translate('checkout.validation.postalInvalid');
     }
-    if (!form.country.trim()) next.country = "Enter a country.";
+    if (!form.country.trim()) next.country = translate('checkout.validation.country');
 
     return next;
   }
 
   async function handleSubmit(event) {
+
     event.preventDefault();
     setSubmitError("");
 
@@ -112,7 +118,7 @@ export function CheckoutPage() {
     }
 
     if (activePaymentMethodId === null) {
-      setSubmitError("Choose a payment method before placing the order.");
+      setSubmitError(translate('checkout.chooseMethod'));
       return;
     }
 
@@ -122,7 +128,7 @@ export function CheckoutPage() {
       clearLocal();
       navigate(`/orders/${order.orderId}?placed=1`, { replace: true });
     } catch (caught) {
-      setSubmitError(caught.message || "The order could not be placed.");
+      setSubmitError(caught.message || t('checkout.errorNotice'));
     } finally {
       setSubmitting(false);
     }
@@ -148,7 +154,7 @@ export function CheckoutPage() {
     return (
       <div className="container section">
         <ErrorState
-          title="Checkout could not be loaded"
+          title={t('checkout.errorTitle')}
           message={error?.message}
           onRetry={reload}
         />
@@ -161,14 +167,14 @@ export function CheckoutPage() {
   if (items.length === 0) {
     return (
       <div className="container">
-        <PageIntro eyebrow="Checkout" title="Nothing to check out. Yet." />
+        <PageIntro eyebrow={t('checkout.doc.title')} title={t('checkout.emptyTitle')} />
         <EmptyState
           icon="bag"
-          title="Your bag is empty."
-          message="Add something to the bag first, then the checkout will be ready for you."
+          title={t('checkout.emptyBody')}
+          message={t('checkout.emptyHint')}
           action={
             <Link to="/shop" className="btn btn--dark">
-              Shop the edit
+              {t('checkout.shopEdit')}
             </Link>
           }
         />
@@ -179,12 +185,12 @@ export function CheckoutPage() {
   return (
     <div className="container checkout-page">
       <PageIntro
-        eyebrow="Checkout"
-        title="The last few details."
-        lede="Review your details and place your order. Your delivery information is used for this order only on this page."
+        eyebrow={t('checkout.doc.title')}
+        title={t('checkout.heading')}
+        lede={t('checkout.lede')}
         aside={
           <div className="catalog-intro-aside">
-            <span className="eyebrow">Order</span>
+            <span className="eyebrow">{t('checkout.orderEyebrow')}</span>
             <strong>{itemCount}</strong>
             <span>{itemCount === 1 ? "object" : "objects"}</span>
           </div>
@@ -194,7 +200,7 @@ export function CheckoutPage() {
       <div className="checkout-layout">
         <form className="checkout-form" onSubmit={handleSubmit} noValidate>
           {submitError ? (
-            <Notice tone="error" title="The order could not be placed">
+            <Notice tone="error" title={t('checkout.errorNotice')}>
               {submitError}
             </Notice>
           ) : null}
@@ -202,36 +208,36 @@ export function CheckoutPage() {
           <fieldset className="checkout-fieldset" disabled={submitting}>
             <section className="checkout-section">
               <div className="checkout-section__head">
-                <span className="checkout-section__number">01</span>
-                <h2>Contact</h2>
+                <span className="checkout-section__number">{t('checkout.step01')}</span>
+                <h2>{t('checkout.contact')}</h2>
               </div>
               <TextField
                 id="checkout-email"
                 name="email"
-                label="Email address"
+                label={t('checkout.email')}
                 type="email"
                 autoComplete="email"
                 value={form.email}
                 onChange={handleField}
                 error={errors.email}
-                hint="The email attached to your account. The API does not store a delivery email."
+                hint={t('checkout.emailHint')}
               />
             </section>
 
             <section className="checkout-section">
               <div className="checkout-section__head">
-                <span className="checkout-section__number">02</span>
-                <h2>Delivery</h2>
+                <span className="checkout-section__number">{t('checkout.step02')}</span>
+                <h2>{t('checkout.delivery')}</h2>
               </div>
               <p className="checkout-section__lede">
-                Delivery details are used for this order only and are not stored with your account.
+                {t('checkout.deliveryHint')}
               </p>
 
               <div className="field-grid field-grid--2">
                 <TextField
                   id="checkout-firstName"
                   name="firstName"
-                  label="First name"
+                  label={t('checkout.firstName')}
                   autoComplete="given-name"
                   value={form.firstName}
                   onChange={handleField}
@@ -240,7 +246,7 @@ export function CheckoutPage() {
                 <TextField
                   id="checkout-lastName"
                   name="lastName"
-                  label="Last name"
+                  label={t('checkout.lastName')}
                   autoComplete="family-name"
                   value={form.lastName}
                   onChange={handleField}
@@ -251,7 +257,7 @@ export function CheckoutPage() {
               <TextField
                 id="checkout-address"
                 name="address"
-                label="Street address"
+                label={t('checkout.street')}
                 autoComplete="street-address"
                 value={form.address}
                 onChange={handleField}
@@ -262,7 +268,7 @@ export function CheckoutPage() {
                 <TextField
                   id="checkout-city"
                   name="city"
-                  label="City"
+                  label={t('checkout.city')}
                   autoComplete="address-level2"
                   value={form.city}
                   onChange={handleField}
@@ -271,7 +277,7 @@ export function CheckoutPage() {
                 <TextField
                   id="checkout-postalCode"
                   name="postalCode"
-                  label="Postal code"
+                  label={t('checkout.postalCode')}
                   autoComplete="postal-code"
                   value={form.postalCode}
                   onChange={handleField}
@@ -284,40 +290,40 @@ export function CheckoutPage() {
                   <TextField
                     id="checkout-country"
                     name="country"
-                    label="Country"
+                    label={t('checkout.country')}
                     autoComplete="country-name"
                     value={form.country}
                     onChange={handleField}
                     error={errors.country}
-                    hint="Could not load the country list. You can type a country name or try again."
+                    hint={t('checkout.countriesError')}
                   />
                   <button
                     type="button"
                     className="link-button"
                     onClick={countriesResource.reload}
                   >
-                    Retry loading countries
+                    {t('checkout.retryCountries')}
                   </button>
                 </div>
               ) : (
                 <SelectField
                   id="checkout-country"
                   name="country"
-                  label="Country"
+                  label={t('checkout.country')}
                   autoComplete="country-name"
                   value={form.country}
                   onChange={handleField}
                   error={errors.country}
                   hint={
                     countriesResource.status === "loading"
-                      ? "Loading countries…"
+                      ? t('checkout.loadingCountries')
                       : undefined
                   }
                 >
                   <option value="">
                     {countriesResource.status === "loading"
-                      ? "Loading countries…"
-                      : "Select a country"}
+                      ? t('checkout.loadingCountries')
+                      : t('checkout.selectCountry')}
                   </option>
                   {form.country &&
                   !countries.some(
@@ -336,40 +342,39 @@ export function CheckoutPage() {
 
             <section className="checkout-section">
               <div className="checkout-section__head">
-                <span className="checkout-section__number">03</span>
-                <h2>Payment</h2>
+                <span className="checkout-section__number">{t('checkout.step03')}</span>
+                <h2>{t('checkout.payment')}</h2>
               </div>
 
               {paymentResource.status === "loading" ? (
-                <p className="field__hint">Loading payment methods…</p>
+                <p className="field__hint">{t('checkout.loadingMethods')}</p>
               ) : null}
 
               {paymentResource.status === "error" ? (
                 <Notice
                   tone="error"
-                  title="Payment methods could not be loaded"
+                  title={t('checkout.methodsError')}
                 >
                   <button
                     type="button"
                     className="link-button"
                     onClick={paymentResource.reload}
                   >
-                    Try again
+                    {t('common.tryAgain')}
                   </button>
                 </Notice>
               ) : null}
 
               {paymentResource.status === "success" &&
               paymentMethods.length === 0 ? (
-                <Notice tone="warning" title="No payment methods are active">
-                  The API did not return an active payment method, so the order
-                  cannot be placed right now.
+                <Notice tone="warning" title={t('checkout.noMethods')}>
+                  {t('checkout.noMethodsBody')}
                 </Notice>
               ) : null}
 
               {paymentMethods.length > 0 ? (
                 <fieldset className="payment-choices">
-                  <legend className="visually-hidden">Payment method</legend>
+                  <legend className="visually-hidden">{t('checkout.methodLegend')}</legend>
                   {paymentMethods.map((method) => {
                     const methodId = Number(method.paymentMethodId);
                     const selected = activePaymentMethodId === methodId;
@@ -400,15 +405,15 @@ export function CheckoutPage() {
                 </fieldset>
               ) : null}
 
-              <Notice tone="info" title="How your order is placed">
-                Your order is created from the items in your bag using your selected payment method. No card details are collected here.
+              <Notice tone="info" title={t('checkout.howTitle')}>
+                {t('checkout.howBody')}
               </Notice>
             </section>
           </fieldset>
 
           <div className="checkout-actions">
             <Link to="/cart" className="text-link">
-              <Icon name="chevron-left" size={14} /> Back to bag
+              <Icon name="chevron-left" size={14} /> {t('checkout.backToBag')}
             </Link>
             <button
               type="submit"
@@ -421,19 +426,19 @@ export function CheckoutPage() {
             >
               {submitting ? (
                 <>
-                  <Spinner label="Placing order" size="sm" /> Placing order…
+                  <Spinner label={t('checkout.placingLabel')} size="sm" /> {t('checkout.placing')}
                 </>
               ) : (
-                `Place order — ${formatCurrency(subtotal)}`
+                t('checkout.placeOrder', { price: formatCurrency(subtotal) })
               )}
             </button>
           </div>
         </form>
 
-        <aside className="checkout-summary" aria-label="Order summary">
+        <aside className="checkout-summary" aria-label={t('checkout.summaryAria')}>
           <div className="cart-summary__head">
-            <h2>Your order</h2>
-            <span>{pluralize(itemCount, "item")}</span>
+            <h2>{t('checkout.yourOrder')}</h2>
+            <span>{t('common.item', { count: itemCount })}</span>
           </div>
 
           <ul className="checkout-items">
@@ -465,7 +470,7 @@ export function CheckoutPage() {
                       {item.productName}
                     </span>
                     <span className="checkout-item__meta">
-                      {formatCurrency(item.unitPrice)} each
+                      {formatCurrency(item.unitPrice)} {t('common.each')}
                     </span>
                   </span>
                   <span className="checkout-item__total">
@@ -478,26 +483,26 @@ export function CheckoutPage() {
 
           <dl className="summary-lines">
             <div>
-              <dt>Subtotal</dt>
+              <dt>{t('checkout.subtotal')}</dt>
               <dd>{formatCurrency(subtotal)}</dd>
             </div>
             <div>
-              <dt>Shipping</dt>
-              <dd className="summary-lines__muted">Not calculated</dd>
+              <dt>{t('checkout.shipping')}</dt>
+              <dd className="summary-lines__muted">{t('common.notCalculated')}</dd>
             </div>
             <div>
-              <dt>Tax</dt>
-              <dd className="summary-lines__muted">Not calculated</dd>
+              <dt>{t('checkout.tax')}</dt>
+              <dd className="summary-lines__muted">{t('common.notCalculated')}</dd>
             </div>
           </dl>
 
           <div className="summary-total">
-            <span>Total</span>
+            <span>{t('checkout.total')}</span>
             <strong>{formatCurrency(subtotal)}</strong>
           </div>
 
           <p className="checkout-summary__note">
-            <Icon name="lock" size={14} /> Payment is not processed. Delivery details entered here are not stored with your order.
+            <Icon name="lock" size={14} /> {t('checkout.apiNote')}
           </p>
         </aside>
       </div>

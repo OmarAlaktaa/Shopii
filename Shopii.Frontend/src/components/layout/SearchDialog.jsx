@@ -2,8 +2,11 @@ import { useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useCatalog } from '../../features/products/useCatalog.js'
 import { Icon } from '../common/Icon.jsx'
+import { useLanguage } from '../../context/LanguageContext.jsx'
 
 export function SearchDialog() {
+  const { t } = useLanguage()
+
   const dialogRef = useRef(null)
   const inputRef = useRef(null)
   const [open, setOpen] = useState(false)
@@ -49,23 +52,23 @@ export function SearchDialog() {
         onClick={openDialog}
         aria-haspopup="dialog"
         aria-expanded={open}
-        aria-label="Search the shop"
+        aria-label={t('search.buttonAria')}
       >
         <Icon name="search" size={18} />
-        <span className="header-action__label">Search</span>
+        <span className="header-action__label">{t('search.label')}</span>
       </button>
 
       <dialog
         ref={dialogRef}
         className="search-dialog"
-        aria-label="Search Shopii"
+        aria-label={t('search.dialogAria')}
         onClose={() => setOpen(false)}
         onClick={handleDialogClick}
       >
         <div className="search-dialog__panel">
           <div className="search-dialog__head">
-            <p className="eyebrow">Search the edit</p>
-            <button type="button" className="icon-button" onClick={closeDialog} aria-label="Close search">
+            <p className="eyebrow">{t('search.eyebrow')}</p>
+            <button type="button" className="icon-button" onClick={closeDialog} aria-label={t('search.close')}>
               <Icon name="close" size={18} />
             </button>
           </div>
@@ -78,17 +81,17 @@ export function SearchDialog() {
               name="q"
               value={query}
               onChange={(event) => setQuery(event.target.value)}
-              placeholder="Try “lamp”, “plaid”, or “perfume”"
-              aria-label="Search products"
+              placeholder={t('search.placeholder')}
+              aria-label={t('search.productsAria')}
               autoComplete="off"
             />
             <button type="submit" className="btn btn--dark search-dialog__submit">
-              Go
+              {t('search.go')}
             </button>
           </form>
 
           <div className="search-dialog__suggestions">
-            <span className="search-dialog__label">Browse by department</span>
+            <span className="search-dialog__label">{t('search.browseDepartments')}</span>
             <div className="search-dialog__chips">
               {suggestions.map((category) => (
                 <button

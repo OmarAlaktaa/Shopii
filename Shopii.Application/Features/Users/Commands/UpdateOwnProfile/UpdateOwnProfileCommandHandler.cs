@@ -12,15 +12,18 @@ namespace Shopii.Application.Features.Users.Commands.UpdateOwnProfile
         private readonly IUserRepository _userRepository;
         private readonly IPasswordHasher _passwordHasher;
         private readonly ICurrentUserService _currentUserService;
+        private readonly IRefreshTokenService? _refreshTokenService;
 
         public UpdateOwnProfileCommandHandler(
             IUserRepository userRepository,
             IPasswordHasher passwordHasher,
-            ICurrentUserService currentUserService)
+            ICurrentUserService currentUserService,
+            IRefreshTokenService? refreshTokenService = null)
         {
             _userRepository = userRepository;
             _passwordHasher = passwordHasher;
             _currentUserService = currentUserService;
+            _refreshTokenService = refreshTokenService;
         }
 
         public UpdateOwnProfileCommandHandler(
@@ -98,12 +101,14 @@ namespace Shopii.Application.Features.Users.Commands.UpdateOwnProfile
                 }
             }
 
+            var passwordChanged = !string.IsNullOrWhiteSpace(request.Password);
+
             user.Email = request.Email;
 
-            if (!string.IsNullOrWhiteSpace(request.Password))
+            if (passwordChanged)
             {
                 user.Password = _passwordHasher.HashPassword(
-                    request.Password,
+                    request.Password!,
                     out string salt);
                 user.Salt = salt;
             }
@@ -111,6 +116,12 @@ namespace Shopii.Application.Features.Users.Commands.UpdateOwnProfile
             user.UpdatedAt = DateTime.UtcNow;
 
             await _userRepository.UpdateAsync(user, cancellationToken);
+
+            // Password change invalidates existing refresh sessions.
+            if (passwordChanged && _refreshTokenService != null)
+            {
+                await _refreshTokenService.RevokeActiveByUserIdAsync(user.UserId, "PasswordChanged", cancellationToken);
+            }
 
             return user.ToDTO();
         }

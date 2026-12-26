@@ -1,5 +1,6 @@
 import { useId, useState } from 'react'
 import { Icon } from './Icon.jsx'
+import { useLanguage } from '../../context/LanguageContext.jsx'
 
 function describedBy(id, hint, error) {
   const ids = []
@@ -54,6 +55,8 @@ export function PasswordField({
   autoComplete = 'current-password',
   ...inputProps
 }) {
+  const { t } = useLanguage()
+
   const generatedId = useId()
   const fieldId = id || generatedId
   const [visible, setVisible] = useState(false)
@@ -77,7 +80,7 @@ export function PasswordField({
           type="button"
           className="input-reveal"
           onClick={() => setVisible((current) => !current)}
-          aria-label={visible ? 'Hide password' : 'Show password'}
+          aria-label={visible ? t('common.password.hide') : t('common.password.show')}
         >
           <Icon name={visible ? 'eye-off' : 'eye'} size={18} />
         </button>

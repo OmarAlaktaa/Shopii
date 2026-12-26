@@ -1,10 +1,12 @@
 import { Link } from "react-router-dom";
+import { useLanguage } from "../context/LanguageContext.jsx";
 import { useCatalog } from "../features/products/useCatalog.js";
 import { useDocumentTitle } from "../hooks/useDocumentTitle.js";
 import { Icon } from "../components/common/Icon.jsx";
 
 export function NotFoundPage() {
-  useDocumentTitle("Page not found");
+  const { t } = useLanguage();
+  useDocumentTitle(t("notFound.doc.title"));
   const { navCategories } = useCatalog();
 
   return (
@@ -14,24 +16,23 @@ export function NotFoundPage() {
       </div>
 
       <div className="not-found__body">
-        <p className="eyebrow">Page not found</p>
-        <h1>This page is out of print.</h1>
+        <p className="eyebrow">{t("notFound.eyebrow")}</p>
+        <h1>{t("notFound.title")}</h1>
         <p className="not-found__lede">
-          The address you followed does not belong to the current edit. The
-          shop, however, is very much open.
+          {t("notFound.body")}
         </p>
 
         <div className="not-found__actions">
           <Link to="/shop" className="btn btn--dark">
-            Shop the edit
+            {t("notFound.shopEdit")}
           </Link>
           <Link to="/" className="btn btn--outline">
-            Back to the cover
+            {t("notFound.backCover")}
           </Link>
         </div>
 
         <div className="not-found__departments">
-          <p className="eyebrow">Or try a department</p>
+          <p className="eyebrow">{t("notFound.tryDepartment")}</p>
           <ul>
             {navCategories.slice(0, 4).map((category) => (
               <li key={category.id}>

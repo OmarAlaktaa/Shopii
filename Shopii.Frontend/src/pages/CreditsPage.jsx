@@ -2,45 +2,49 @@ import { Link } from 'react-router-dom'
 import { useDocumentTitle } from '../hooks/useDocumentTitle.js'
 import { Icon } from '../components/common/Icon.jsx'
 import { PageIntro } from '../components/common/PageParts.jsx'
+import { useLanguage } from '../context/LanguageContext.jsx'
 
 export function CreditsPage() {
-  useDocumentTitle('Credits & licences')
+  const { t } = useLanguage()
+
+  useDocumentTitle(t('credits.doc.title'))
 
   return (
     <div className="container credits-page">
       <PageIntro
-        eyebrow="Credits & licences"
-        title="A short, honest ledger."
-        lede="Shopii is a carefully built storefront experience. The interface and API integration are original work; photography and typefaces come from credited public sources."
+        eyebrow={t('credits.doc.title')}
+        title={t('credits.title')}
+        lede={t('credits.lede')}
         aside={
           <div className="credits-stamp" aria-hidden="true">
-            <span>Credits</span>
-            <strong>01 – 05</strong>
+            <span>{t('credits.label')}</span>
+            <strong>{t('credits.stamp')}</strong>
           </div>
         }
       />
 
       <div className="credits-list">
         <section className="credits-entry">
-          <span className="credits-entry__number">01</span>
+          <span className="credits-entry__number">{t('credits.01.no')}</span>
           <div className="credits-entry__body">
-            <h2>Product photography</h2>
+            <h2>{t('credits.01.title')}</h2>
             <p>
-              Product photography is sourced from a public{' '}
+              {t('credits.01.p1Start')}{' '}
               <a href="https://dummyjson.com" target="_blank" rel="noreferrer">
-                DummyJSON <Icon name="arrow-up-right" size={13} />
+                {t('credits.01.p1Link')} <Icon name="arrow-up-right" size={13} />
               </a>{' '}
-              product feed. Each image corresponds to a matching catalogue record. Files are stored locally in{' '}
-              <code>public/images/products/</code> so the storefront does not depend on a third-party image host at runtime.
+              {t('credits.01.p1Mid')}{' '}
+              <code>public/images/products/</code>{' '}
+              {t('credits.01.p1End')}
             </p>
             <p className="credits-entry__meta">
-              The full source list, including source URLs, is available in{' '}
+              {t('credits.01.p2Start')}{' '}
               <a href="/images/products/CREDITS.md" target="_blank" rel="noreferrer">
-                the product image credits
+                {t('credits.01.p2Link')}
               </a>{' '}
-              and{' '}
+              {t('credits.01.p2Mid')}{' '}
               <a href="/images/products/CREDITS.json" target="_blank" rel="noreferrer">
-                its JSON companion
+                {t('credits.01.p2Link2')}
               </a>
               .
             </p>
@@ -48,19 +52,19 @@ export function CreditsPage() {
         </section>
 
         <section className="credits-entry">
-          <span className="credits-entry__number">02</span>
+          <span className="credits-entry__number">{t('credits.02.no')}</span>
           <div className="credits-entry__body">
-            <h2>Editorial interiors</h2>
+            <h2>{t('credits.02.title')}</h2>
             <p>
-              Two editorial photographs appear on the home page and sign-in screen. They are from{' '}
+              {t('credits.02.p1Start')}{' '}
               <a href="https://unsplash.com" target="_blank" rel="noreferrer">
-                Unsplash <Icon name="arrow-up-right" size={13} />
+                {t('credits.02.p1Link')} <Icon name="arrow-up-right" size={13} />
               </a>{' '}
-              and are used under the{' '}
+              {t('credits.02.p1Mid')}{' '}
               <a href="https://unsplash.com/license" target="_blank" rel="noreferrer">
-                Unsplash License
+                {t('credits.02.p1Link2')}
               </a>
-              . Images have been resized and stored locally.
+              {t('credits.02.p1End')}
             </p>
             <ul className="credits-entry__sources">
               <li>
@@ -70,7 +74,7 @@ export function CreditsPage() {
                   target="_blank"
                   rel="noreferrer"
                 >
-                  Unsplash source
+                  {t('credits.02.source')}
                 </a>
               </li>
               <li>
@@ -80,37 +84,38 @@ export function CreditsPage() {
                   target="_blank"
                   rel="noreferrer"
                 >
-                  Unsplash source
+                  {t('credits.02.source')}
                 </a>
               </li>
             </ul>
             <p className="credits-entry__meta">
-              Unsplash does not require attribution under its licence; this credit is provided as a courtesy. Photographs do not imply endorsement of Shopii.
+              {t('credits.02.note')}
             </p>
           </div>
         </section>
 
         <section className="credits-entry">
-          <span className="credits-entry__number">03</span>
+          <span className="credits-entry__number">{t('credits.03.no')}</span>
           <div className="credits-entry__body">
-            <h2>Typefaces</h2>
+            <h2>{t('credits.03.title')}</h2>
             <p>
-              The display and interface typeface is <strong>IBM Plex Serif</strong> by IBM. It is licensed under the{' '}
+              {t('credits.03.p1Start')} <strong>{t('credits.03.name')}</strong>{' '}
+              {t('credits.03.p1Mid')}{' '}
               <a href="https://openfontlicense.org" target="_blank" rel="noreferrer">
-                SIL Open Font License 1.1
+                {t('credits.03.p1Link')}
               </a>{' '}
-              and is loaded from Google Fonts.
+              {t('credits.03.p1End')}
             </p>
             <ul className="credits-entry__sources">
               <li>
-                <span className="credits-entry__file">IBM Plex Serif</span>
+                <span className="credits-entry__file">{t('credits.03.name')}</span>
                 <span>
                   <a
                     href="https://github.com/IBM/plex/blob/master/LICENSE.txt"
                     target="_blank"
                     rel="noreferrer"
                   >
-                    licence
+                    {t('credits.03.licence')}
                   </a>
                   <span aria-hidden="true"> · </span>
                   <a
@@ -118,7 +123,7 @@ export function CreditsPage() {
                     target="_blank"
                     rel="noreferrer"
                   >
-                    source
+                    {t('credits.03.source')}
                   </a>
                 </span>
               </li>
@@ -127,24 +132,24 @@ export function CreditsPage() {
         </section>
 
         <section className="credits-entry">
-          <span className="credits-entry__number">04</span>
+          <span className="credits-entry__number">{t('credits.04.no')}</span>
           <div className="credits-entry__body">
-            <h2>Product names &amp; brands</h2>
+            <h2>{t('credits.04.title')}</h2>
             <p>
-              Product names, brand names, and trademarks belong to their respective owners. They appear here for identification purposes only and do not imply partnership, sponsorship, or endorsement.
+              {t('credits.04.body')}
             </p>
           </div>
         </section>
 
         <section className="credits-entry">
-          <span className="credits-entry__number">05</span>
+          <span className="credits-entry__number">{t('credits.05.no')}</span>
           <div className="credits-entry__body">
-            <h2>The application</h2>
+            <h2>{t('credits.05.title')}</h2>
             <p>
-              This storefront is built with React, Vite, and React Router, using custom styles. The design, copy, and application logic are original to this project.
+              {t('credits.05.body')}
             </p>
             <p className="credits-entry__meta">
-              Learn more on the <Link to="/#standard">Shopii standard</Link> page.
+              {t('credits.05.actionStart')} <Link to="/#standard">{t('credits.05.actionLink')}</Link>{t('credits.05.actionEnd')}
             </p>
           </div>
         </section>

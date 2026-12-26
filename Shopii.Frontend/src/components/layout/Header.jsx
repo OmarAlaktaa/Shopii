@@ -1,19 +1,29 @@
 import { Link, useLocation } from "react-router-dom";
 import { useAuth } from "../../context/AuthContext.jsx";
 import { useCart } from "../../context/CartContext.jsx";
+import { useLanguage } from "../../context/LanguageContext.jsx";
 import { useTheme } from "../../context/ThemeContext.jsx";
 import { useCatalog } from "../../features/products/useCatalog.js";
+import { canAccessManagement } from "../../utils/authorization.js";
 import { Icon } from "../common/Icon.jsx";
 import { Logo } from "../common/Logo.jsx";
+import { LanguageSwitch } from "./LanguageSwitch.jsx";
 import { MobileMenu } from "./MobileMenu.jsx";
 import { SearchDialog } from "./SearchDialog.jsx";
 
 export function Header() {
-  const { isAuthenticated } = useAuth();
+  const { isAuthenticated, user } = useAuth();
   const { itemCount } = useCart();
   const { mode, toggleTheme } = useTheme();
+  const { t } = useLanguage();
   const { navCategories } = useCatalog();
-  const nextThemeLabel = mode === "dark" ? "Light" : "Dark";
+  const showManagement = canAccessManagement(user);
+  const nextThemeLabel =
+    mode === "dark" ? t("header.theme.nextLight") : t("header.theme.nextDark");
+  const themeActionLabel =
+    mode === "dark"
+      ? t("header.theme.switchLight")
+      : t("header.theme.switchDark");
   const location = useLocation();
   const params = new URLSearchParams(location.search);
 
@@ -27,15 +37,15 @@ export function Header() {
       ? featuredDepartments
       : navCategories.slice(0, 2);
   const navItems = [
-    { label: "Shop", to: "/shop", key: "shop" },
-    { label: "New in", to: "/shop?sort=newest", key: "new" },
+    { label: t("header.nav.shop"), to: "/shop", key: "shop" },
+    { label: t("header.nav.newIn"), to: "/shop?sort=newest", key: "new" },
     ...departments.map((category) => ({
       label: category.name,
       to: `/shop?category=${category.id}`,
       key: `category-${category.id}`,
       categoryId: category.id,
     })),
-    { label: "The standard", to: "/#standard", key: "standard" },
+    { label: t("header.nav.standard"), to: "/#standard", key: "standard" },
   ];
 
   function isActive(item) {
@@ -61,7 +71,7 @@ export function Header() {
         <div className="container header__inner">
           <div className="header__left">
             <MobileMenu />
-            <nav className="primary-nav" aria-label="Main">
+            <nav className="primary-nav" aria-label={t("header.nav.main")}>
               {navItems.map((item) => (
                 <Link
                   key={item.key}
@@ -80,24 +90,47 @@ export function Header() {
           <div className="header__actions">
             <SearchDialog />
 
+            {showManagement ? (
+              <Link
+                to="/admin"
+                className={`header-action ${location.pathname.startsWith("/admin") ? "is-active" : ""}`.trim()}
+                aria-label={t("header.action.management")}
+              >
+                <Icon name="grid" size={18} />
+                <span className="header-action__label">
+                  {t("header.action.management")}
+                </span>
+              </Link>
+            ) : null}
+
             <Link
               to={isAuthenticated ? "/profile" : "/login"}
               className="header-action header-action--account"
-              aria-label={isAuthenticated ? "Your account" : "Sign in"}
+              aria-label={
+                isAuthenticated
+                  ? t("header.action.yourAccount")
+                  : t("header.action.signIn")
+              }
             >
               <Icon name="user" size={18} />
               <span className="header-action__label">
-                {isAuthenticated ? "Account" : "Sign in"}
+                {isAuthenticated
+                  ? t("header.action.account")
+                  : t("header.action.signIn")}
               </span>
             </Link>
 
             <Link
               to="/cart"
               className="header-action header-action--bag"
-              aria-label={`Your bag, ${itemCount} ${itemCount === 1 ? "item" : "items"}`}
+              aria-label={t("header.action.bagAria", {
+                count: t("common.item", { count: itemCount }),
+              })}
             >
               <Icon name="bag" size={18} />
-              <span className="header-action__label">Bag</span>
+              <span className="header-action__label">
+                {t("header.action.bag")}
+              </span>
               <span
                 className={`bag-count ${itemCount > 0 ? "has-items" : ""}`.trim()}
                 aria-hidden="true"
@@ -110,12 +143,14 @@ export function Header() {
               type="button"
               className="header-action"
               onClick={toggleTheme}
-              aria-label={`Switch to ${nextThemeLabel.toLowerCase()} theme`}
-              title={`Switch to ${nextThemeLabel.toLowerCase()} theme`}
+              aria-label={themeActionLabel}
+              title={themeActionLabel}
             >
               <Icon name="theme" size={18} />
               <span className="header-action__label">{nextThemeLabel}</span>
             </button>
+
+            <LanguageSwitch />
           </div>
         </div>
       </div>

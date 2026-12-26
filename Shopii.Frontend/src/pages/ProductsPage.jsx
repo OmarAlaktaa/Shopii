@@ -24,8 +24,12 @@ import {
   ErrorState,
   SetupNotice,
 } from "../components/common/States.jsx";
+import { useLanguage } from '../context/LanguageContext.jsx'
+import { translate } from '../services/localization/translator.js'
 
 export function ProductsPage() {
+  const { t } = useLanguage()
+
   const [searchParams, setSearchParams] = useSearchParams();
   const { products, navCategories, status, error, reload } = useCatalog();
   const categoryIds = useMemo(
@@ -76,16 +80,16 @@ export function ProductsPage() {
   const price = priceLabel(filters);
 
   const title = filters.q
-    ? `Results for “${filters.q}”`
+    ? t('catalog.title.search', { query: filters.q })
     : category
       ? category.name
-      : "All objects";
+      : t('catalog.title.all');
   useDocumentTitle(
     filters.q
-      ? `Search: ${filters.q}`
+      ? t('catalog.doc.search', { query: filters.q })
       : category
         ? category.name
-        : "Shop all objects",
+        : t('catalog.doc.all'),
   );
 
   function setFilters(patch, { resetPage = true, replace = true } = {}) {
@@ -117,6 +121,7 @@ export function ProductsPage() {
   }
 
   function handlePriceApply(event) {
+
     event?.preventDefault();
     const data = event ? new FormData(event.currentTarget) : null;
     const minText = String(data?.get("min") ?? "").trim();
@@ -128,12 +133,12 @@ export function ProductsPage() {
       (min !== null && (!Number.isFinite(min) || min < 0)) ||
       (max !== null && (!Number.isFinite(max) || max < 0))
     ) {
-      setPriceError("Enter a price of zero or more.");
+      setPriceError(translate('catalog.validation.zero'));
       return false;
     }
 
     if (min !== null && max !== null && min > max) {
-      setPriceError("The minimum price cannot be higher than the maximum.");
+      setPriceError(translate('catalog.validation.range'));
       return false;
     }
 
@@ -177,15 +182,15 @@ export function ProductsPage() {
     <div className="catalog-page">
       <div className="container">
         <PageIntro
-          eyebrow={`The catalogue · ${products.length} objects`}
+          eyebrow={t('catalog.eyebrow', { count: products.length })}
           title={title}
           lede={
             category?.blurb ??
-            "A considered edit of useful, beautiful things. Filter by department or price, or search the whole shelf."
+            t('catalog.lede')
           }
           aside={
             <div className="catalog-intro-aside">
-              <span className="eyebrow">In view</span>
+              <span className="eyebrow">{t('catalog.inView')}</span>
               <strong aria-live="polite">
                 {status === "loading" ? "—" : introCount}
               </strong>
@@ -203,14 +208,14 @@ export function ProductsPage() {
           >
             <Icon name="search" size={18} className="catalog-search__icon" />
             <label className="visually-hidden" htmlFor="catalog-q">
-              Search products
+              {t('catalog.searchAria')}
             </label>
             <input
               id="catalog-q"
               name="q"
               type="search"
               defaultValue={filters.q}
-              placeholder="Search by name, brand, or material"
+              placeholder={t('catalog.searchPlaceholder')}
               autoComplete="off"
             />
             {filters.q ? (
@@ -218,7 +223,7 @@ export function ProductsPage() {
                 type="button"
                 className="catalog-search__clear"
                 onClick={handleClearSearch}
-                aria-label="Clear applied search"
+                aria-label={t('catalog.clearSearch')}
               >
                 <Icon name="close" size={14} />
               </button>
@@ -227,7 +232,7 @@ export function ProductsPage() {
               type="submit"
               className="btn btn--outline btn--small catalog-search__submit"
             >
-              Search
+              {t('common.search')}
             </button>
           </form>
 
@@ -240,14 +245,14 @@ export function ProductsPage() {
               aria-expanded={filterOpen}
             >
               <Icon name="grid" size={15} />
-              Filter
+              {t('catalog.filter')}
               {activeCount > 0 ? (
                 <span className="filters-toggle__count">{activeCount}</span>
               ) : null}
             </button>
 
             <div className="sort-control">
-              <label htmlFor="catalog-sort">Sort</label>
+              <label htmlFor="catalog-sort">{t('catalog.sort')}</label>
               <div className="select-wrap select-wrap--compact">
                 <select
                   id="catalog-sort"
@@ -273,7 +278,7 @@ export function ProductsPage() {
 
         {activeCount > 0 ? (
           <div className="active-filters">
-            <span className="eyebrow">Filtered by</span>
+            <span className="eyebrow">{t('catalog.filteredBy')}</span>
             {filters.q ? (
               <button
                 type="button"
@@ -306,13 +311,13 @@ export function ProductsPage() {
               className="link-button"
               onClick={clearFilters}
             >
-              Clear all
+              {t('catalog.clearAll')}
             </button>
           </div>
         ) : null}
 
         <div className="catalog-layout">
-          <aside className="filters-desktop" aria-label="Product filters">
+          <aside className="filters-desktop" aria-label={t('catalog.filtersAria')}>
             <FilterPanel
               idPrefix="desktop"
               filters={filters}
@@ -327,14 +332,14 @@ export function ProductsPage() {
             />
           </aside>
 
-          <section className="catalog-results" aria-label="Products">
+          <section className="catalog-results" aria-label={t('catalog.productsAria')}>
             {status === "loading" ? (
               <ProductGridSkeleton count={PAGE_SIZE} />
             ) : null}
 
             {status === "error" ? (
               <ErrorState
-                title="The catalogue is out of reach"
+                title={t('catalog.errorTitle')}
                 message={error?.message}
                 onRetry={reload}
               />
@@ -349,15 +354,15 @@ export function ProductsPage() {
             filtered.length === 0 ? (
               <EmptyState
                 icon="search"
-                title="No objects match."
-                message="Try a different word, a wider price range, or clear the filters and browse the full edit."
+                title={t('catalog.emptyTitle')}
+                message={t('catalog.emptyBody')}
                 action={
                   <button
                     type="button"
                     className="btn btn--dark"
                     onClick={clearFilters}
                   >
-                    Clear filters
+                    {t('catalog.clearFilters')}
                   </button>
                 }
               />
@@ -367,10 +372,10 @@ export function ProductsPage() {
               <>
                 <div className="catalog-meta">
                   <p aria-live="polite">
-                    Showing {pageItems.length} of {filtered.length}{" "}
-                    {filtered.length === 1 ? "object" : "objects"}
+                    {t('catalog.showing', { shown: pageItems.length, total: filtered.length })}{" "}
+                    {t('common.object', { count: filtered.length })}
                   </p>
-                  <span>Prices in USD · Live availability</span>
+                  <span>{t('catalog.priceNote')}</span>
                 </div>
 
                 <div className="product-grid product-grid--3">
@@ -398,21 +403,21 @@ export function ProductsPage() {
       <dialog
         ref={filterDialogRef}
         className="filter-dialog"
-        aria-label="Filter the catalogue"
+        aria-label={t('catalog.filterDialogAria')}
         onClose={() => setFilterOpen(false)}
         onClick={handleFilterDialogClick}
       >
         <div className="filter-dialog__panel">
           <div className="filter-dialog__head">
             <div>
-              <p className="eyebrow">Refine</p>
-              <h2>Filter the edit</h2>
+              <p className="eyebrow">{t('catalog.refine')}</p>
+              <h2>{t('catalog.filterEdit')}</h2>
             </div>
             <button
               type="button"
               className="icon-button"
               onClick={closeFilters}
-              aria-label="Close filters"
+              aria-label={t('catalog.closeFilters')}
             >
               <Icon name="close" size={18} />
             </button>
@@ -439,15 +444,14 @@ export function ProductsPage() {
               className="link-button"
               onClick={clearFilters}
             >
-              Clear all
+              {t('catalog.clearAll')}
             </button>
             <button
               type="submit"
               form="mobile-price-form"
               className="btn btn--dark"
             >
-              Show {filtered.length}{" "}
-              {filtered.length === 1 ? "result" : "results"}
+              {t('catalog.showResults')} {t('common.result', { count: filtered.length })}
             </button>
           </div>
         </div>
@@ -468,19 +472,21 @@ function FilterPanel({
   onPriceApply,
   onClear,
 }) {
+  const { t } = useLanguage()
+
   const formId = `${idPrefix}-price-form`;
 
   return (
     <div className="filters">
       <div className="filters__head">
-        <h2>Refine</h2>
+        <h2>{t('catalog.refine')}</h2>
         <button type="button" className="link-button" onClick={onClear}>
-          Clear
+          {t('catalog.clear')}
         </button>
       </div>
 
       <div className="filters__group">
-        <h3 className="filters__title">Department</h3>
+        <h3 className="filters__title">{t('catalog.department')}</h3>
         <ul className="filters__departments">
           <li>
             <button
@@ -489,7 +495,7 @@ function FilterPanel({
               onClick={() => onCategory(null)}
               aria-pressed={!filters.category}
             >
-              <span>All objects</span>
+              <span>{t('catalog.title.all')}</span>
               <span>{productCount}</span>
             </button>
           </li>
@@ -512,7 +518,7 @@ function FilterPanel({
       </div>
 
       <div className="filters__group">
-        <h3 className="filters__title">Price</h3>
+        <h3 className="filters__title">{t('catalog.price')}</h3>
         <div className="filters__bands">
           {PRICE_BANDS.map((band) => {
             const min = band.min === "" ? null : Number(band.min);
@@ -542,7 +548,7 @@ function FilterPanel({
           <div className="price-form__row">
             <div className="field field--bare">
               <label className="field__label" htmlFor={`${idPrefix}-min-price`}>
-                Min
+                {t('catalog.min')}
               </label>
               <input
                 id={`${idPrefix}-min-price`}
@@ -552,16 +558,16 @@ function FilterPanel({
                 min="0"
                 step="1"
                 inputMode="decimal"
-                placeholder="0"
+                placeholder={t('catalog.minPlaceholder')}
                 defaultValue={filters.min ?? ""}
               />
             </div>
             <span className="price-form__dash" aria-hidden="true">
-              —
+              {t('common.emDash')}
             </span>
             <div className="field field--bare">
               <label className="field__label" htmlFor={`${idPrefix}-max-price`}>
-                Max
+                {t('catalog.max')}
               </label>
               <input
                 id={`${idPrefix}-max-price`}
@@ -571,7 +577,7 @@ function FilterPanel({
                 min="0"
                 step="1"
                 inputMode="decimal"
-                placeholder="Any"
+                placeholder={t('catalog.maxPlaceholder')}
                 defaultValue={filters.max ?? ""}
               />
             </div>
@@ -587,13 +593,13 @@ function FilterPanel({
             type="submit"
             className="btn btn--outline btn--small price-form__submit"
           >
-            Apply price
+            {t('catalog.applyPrice')}
           </button>
         </form>
       </div>
 
       <p className="filters__note">
-        Stock, ratings, categories, and images all come from the Shopii API.
+        {t('catalog.apiNote')}
       </p>
     </div>
   );

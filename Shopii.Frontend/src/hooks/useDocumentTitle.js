@@ -1,13 +1,16 @@
 import { useEffect } from 'react'
-
-const SUFFIX = 'Shopii'
+import { useLanguage } from '../context/LanguageContext.jsx'
 
 export function useDocumentTitle(title) {
+  const { t } = useLanguage()
+
   useEffect(() => {
     const previous = document.title
-    document.title = title ? `${title} — ${SUFFIX}` : `${SUFFIX} — Objects for a slower everyday`
+    document.title = title
+      ? t('common.doc.title', { title })
+      : t('common.doc.defaultTitle')
     return () => {
       document.title = previous
     }
-  }, [title])
+  }, [title, t])
 }

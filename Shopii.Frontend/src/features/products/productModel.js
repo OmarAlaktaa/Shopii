@@ -1,14 +1,15 @@
+import { translate } from '../../services/localization/translator.js'
 export function normalizeCategory(category) {
   const id = Number(category?.categoryId ?? category?.id ?? 0);
   const sortIndex = Number(category?.sortIndex ?? 0);
 
   return {
     id,
-    name: category?.name ?? category?.title ?? "Shopii",
+    name: category?.name ?? category?.title ?? translate('common.brand'),
     slug: category?.slug ?? "",
     blurb: category?.blurb ?? "",
     previewImage: category?.previewImage ?? "",
-    index: sortIndex > 0 ? String(sortIndex).padStart(2, "0") : "",
+    index: sortIndex > 0 ? String(sortIndex).padStart(2, translate('catalog.minPlaceholder')) : "",
     sortIndex,
     showInNav: Boolean(category?.showInNav),
     parentCategoryId:
@@ -51,7 +52,7 @@ export function normalizeProduct(product, categoryById = new Map()) {
     productId: product.productId,
     name: product.name,
     title: product.name,
-    brandName: product.brandName || "Shopii",
+    brandName: product.brandName || translate('common.brand'),
     categoryId,
     category,
     meta: {
@@ -60,7 +61,7 @@ export function normalizeProduct(product, categoryById = new Map()) {
       slug: product.categorySlug ?? product.productId,
       title: product.name,
       brandId: product.brandId,
-      brandName: product.brandName || "Shopii",
+      brandName: product.brandName || translate('common.brand'),
       categoryId,
       price: soldPrice,
       compareAtPrice,
