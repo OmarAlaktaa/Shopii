@@ -65,10 +65,8 @@ orders on first sign-in.
 
 Copy `.env.example` to `.env` only when the defaults do not fit:
 
-```text
 VITE_API_BASE_URL=/api
 VITE_DEV_API_TARGET=http://localhost:5287
-```
 
 - `VITE_API_BASE_URL` is the base path for every API request. The default `/api`
   works with the Vite dev and preview proxies.
@@ -197,8 +195,7 @@ account cannot flash on screen after a user change.
 - `GET /api/categories` supplies the department names, slugs, blurbs, preview
   images, and navigation ordering. The frontend only shows rows where
   `showInNav` is true.
-  <<<<<<< HEAD
-- # `GET /api/brands` supplies brand ids/names for the management product form (assumed contract: `[{ brandId, name }]`).
+- `GET /api/brands` supplies brand ids/names for the management product form.
 - `GET /api/payment-methods` supplies the active checkout methods and their
   notes. The UI currently seeds two methods, Cash on delivery and Bank transfer.
 - Login returns a camel-cased `token` field after JSON serialization.

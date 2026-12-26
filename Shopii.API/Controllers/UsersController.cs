@@ -1,8 +1,10 @@
 ﻿using MediatR;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Shopii.API.Authorization;
 using Shopii.API.Models;
 using Shopii.Application.Common.Auditing;
+using Shopii.Application.Common.Authorization;
 using Shopii.Application.Features.Users.Commands.AdminUpdateUser;
 using Shopii.Application.Features.Users.Commands.DeleteUser;
 using Shopii.Application.Features.Users.Commands.UpdateOwnProfile;
@@ -30,7 +32,7 @@ namespace Shopii.API.Controllers
         }
 
         // GET: api/users?pageNumber=1&pageSize=10
-        [Authorize(Policy = "Admin")]
+        [Authorize(Policy = AuthorizationPolicies.ManageUsers)]
         [HttpGet]
         public async Task<IActionResult> GetAllUsers(
             [FromQuery] int pageNumber = 1,
@@ -89,7 +91,7 @@ namespace Shopii.API.Controllers
                 return NotFound();
             }
 
-            if (User.IsInRole("Admin"))
+            if (User.IsInRole(AppRoles.Admin))
             {
                 await _auditLogger.LogAsync(
                     new AuditEvent(
@@ -133,7 +135,7 @@ namespace Shopii.API.Controllers
 
         // PUT: api/users/{id}
         // Administrative update of another user. Requires the Admin policy.
-        [Authorize(Policy = "Admin")]
+        [Authorize(Policy = AuthorizationPolicies.ManageUsers)]
         [HttpPut("{id}")]
         public async Task<IActionResult> UpdateUser(
             string id,
@@ -144,7 +146,6 @@ namespace Shopii.API.Controllers
             {
                 UserId = id,
                 Email = request.Email,
-                RoleId = request.RoleId,
                 IsVerified = request.IsVerified,
                 Password = request.Password,
             };
@@ -157,7 +158,6 @@ namespace Shopii.API.Controllers
                     AuditEntityTypes.User,
                     id,
                     Details: AuditDetails.Create(
-                        ("RoleId", request.RoleId),
                         ("IsVerified", request.IsVerified),
                         ("PasswordChanged", !string.IsNullOrWhiteSpace(request.Password)))),
                 cancellationToken);

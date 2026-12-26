@@ -1,15 +1,16 @@
 using MediatR;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Shopii.API.Authorization;
 using Shopii.API.Models;
 using Shopii.Application.Common.Auditing;
+using Shopii.Application.Features.Users.Commands.AdminChangeUserRole;
 using Shopii.Application.Features.Users.Commands.AdminUpdateUser;
-using Shopii.Application.Features.Users.Commands.ChangeUserRole;
 using Shopii.Application.Interfaces.Services;
 
 namespace Shopii.API.Controllers
 {
-    [Authorize(Policy = "Admin")]
+    [Authorize(Policy = AuthorizationPolicies.ManageUsers)]
     [Route("api/admin/users")]
     [ApiController]
     public class AdminUsersController : ControllerBase
@@ -26,6 +27,8 @@ namespace Shopii.API.Controllers
         }
 
         // PUT: api/admin/users/{id}
+        // General account fields only. Role changes use the dedicated endpoint
+        // below so privileged fields cannot be changed by accident.
         [HttpPut("{id}")]
         public async Task<IActionResult> UpdateUser(
             string id,
@@ -36,7 +39,6 @@ namespace Shopii.API.Controllers
             {
                 UserId = id,
                 Email = request.Email,
-                RoleId = request.RoleId,
                 IsVerified = request.IsVerified,
                 Password = request.Password,
             };
@@ -49,7 +51,6 @@ namespace Shopii.API.Controllers
                     AuditEntityTypes.User,
                     id,
                     Details: AuditDetails.Create(
-                        ("RoleId", request.RoleId),
                         ("IsVerified", request.IsVerified),
                         ("PasswordChanged", !string.IsNullOrWhiteSpace(request.Password)))),
                 cancellationToken);
@@ -57,26 +58,29 @@ namespace Shopii.API.Controllers
             return Ok(user);
         }
 
-        // PUT: api/admin/users/{id}/role
-        [HttpPut("{id}/role")]
+        // PUT: api/admin/users/{userId}/role
+        // The target user comes from the route; the body only carries the new
+        // role id. No client-supplied user id is accepted.
+        [Authorize(Policy = AuthorizationPolicies.AssignRoles)]
+        [HttpPut("{userId}/role")]
         public async Task<IActionResult> ChangeUserRole(
-            string id,
+            string userId,
             [FromBody] ChangeUserRoleRequest request,
             CancellationToken cancellationToken)
         {
             var user = await _mediator.Send(
-                new ChangeUserRoleCommand
+                new AdminChangeUserRoleCommand
                 {
-                    UserId = id,
-                    RoleId = request.RoleId,
+                    UserId = userId,
+                    RoleId = request.RoleId
                 },
                 cancellationToken);
 
             await _auditLogger.LogAsync(
                 new AuditEvent(
-                    AuditAction.UserUpdated,
+                    AuditAction.UserRoleChanged,
                     AuditEntityTypes.User,
-                    id,
+                    userId,
                     Details: AuditDetails.Create(("RoleId", request.RoleId))),
                 cancellationToken);
 

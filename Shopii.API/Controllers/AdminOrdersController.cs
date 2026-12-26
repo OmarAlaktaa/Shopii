@@ -4,13 +4,14 @@ using Microsoft.AspNetCore.Mvc;
 using Shopii.Application.Common.Auditing;
 using Shopii.Application.Features.Orders.Commands.UpdateOrderStatus;
 using Shopii.Application.Features.Orders.Queries.GetAllOrders;
+using Shopii.API.Authorization;
 using Shopii.API.Models;
 using Shopii.Application.Interfaces.Services;
 
 namespace Shopii.API.Controllers
 {
-    // Admin-only order management endpoints.
-    [Authorize(Policy = "Admin")]
+    // Order management for roles with ViewAllOrders (Admin, Manager).
+    [Authorize(Policy = AuthorizationPolicies.ViewAllOrders)]
     [Route("api/admin/orders")]
     [ApiController]
     public class AdminOrdersController : ControllerBase
@@ -53,6 +54,7 @@ namespace Shopii.API.Controllers
 
         // PUT: api/admin/orders/{id}/status
         // Moves an order to a different status (e.g. Paid, Shipped, Delivered).
+        [Authorize(Policy = AuthorizationPolicies.ManageOrders)]
         [HttpPut("{id}/status")]
         public async Task<IActionResult> UpdateOrderStatus(
             string id,

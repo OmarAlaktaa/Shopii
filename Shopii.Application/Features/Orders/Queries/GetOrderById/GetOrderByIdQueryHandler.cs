@@ -1,4 +1,5 @@
 using MediatR;
+using Shopii.Application.Common.Authorization;
 using Shopii.Application.Features.Orders.DTOs;
 using Shopii.Application.Interfaces.Persistence;
 using Shopii.Application.Interfaces.Services;
@@ -35,8 +36,11 @@ namespace Shopii.Application.Features.Orders.Queries.GetOrderById
                 return null;
             }
 
-            // Not the owner and not an admin: pretend the order does not exist.
-            if (order.UserId != userId && !_currentUserService.IsAdmin)
+            // Not the owner and not allowed to view all orders: pretend the
+            // order does not exist so its existence is not leaked.
+            if (order.UserId != userId && !PermissionEvaluator.HasPermission(
+                    _currentUserService.Role,
+                    Permissions.ViewAllOrders))
             {
                 return null;
             }

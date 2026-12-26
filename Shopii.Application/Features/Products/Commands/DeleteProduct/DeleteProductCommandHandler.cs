@@ -1,7 +1,7 @@
 using MediatR;
+using Shopii.Application.Common.Authorization;
 using Shopii.Application.Interfaces.Persistence;
 using Shopii.Application.Interfaces.Services;
-using Shopii.Domain.Entities.Products;
 
 namespace Shopii.Application.Features.Products.Commands.DeleteProduct
 {
@@ -39,27 +39,12 @@ namespace Shopii.Application.Features.Products.Commands.DeleteProduct
                 ?? throw new UnauthorizedException(
                     "A logged-in user is required.");
 
-            if (!IsAllowedRole(_currentUserService.Role))
+            if (!PermissionEvaluator.HasPermission(
+                    _currentUserService.Role,
+                    Permissions.ManageProducts))
             {
-                throw new UnauthorizedException(
-                    "Only admins, managers, and sellers can delete products.");
-            }
-
-            // Enforce ownership for sellers before mutating. A missing product
-            // is handled by DeleteAsync below to preserve idempotent soft-delete.
-            var product = await _productRepository.GetByIdAsync(
-                request.ProductId,
-                cancellationToken);
-
-            if (product is not null &&
-                IsSeller(_currentUserService.Role) &&
-                !string.Equals(
-                    product.CreatedByUserId,
-                    currentUserId,
-                    StringComparison.Ordinal))
-            {
-                throw new UnauthorizedException(
-                    "You are not allowed to delete this product.");
+                throw new ForbiddenException(
+                    "Only admins and managers can delete products.");
             }
 
             var deleted = await _productRepository.DeleteAsync(
@@ -74,14 +59,6 @@ namespace Shopii.Application.Features.Products.Commands.DeleteProduct
 
             return true;
         }
-
-        private static bool IsAllowedRole(string? role) =>
-            string.Equals(role, "Admin", StringComparison.OrdinalIgnoreCase) ||
-            string.Equals(role, "Manager", StringComparison.OrdinalIgnoreCase) ||
-            string.Equals(role, "Seller", StringComparison.OrdinalIgnoreCase);
-
-        private static bool IsSeller(string? role) =>
-            string.Equals(role, "Seller", StringComparison.OrdinalIgnoreCase);
 
         private sealed class NullCurrentUserService : ICurrentUserService
         {

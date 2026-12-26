@@ -48,10 +48,35 @@ namespace Shopii.Infrastructure.Persistence.Repositories
 
         public async Task<User?> GetByIdAsync(string userId, CancellationToken cancellationToken)
         {
-            // Include Role so profile/DTO mapping can expose role title and permissions.
+            // Role is included so DTOs can expose the current role title and
+            // its effective permissions without another database round trip.
             return await _context.Users
                 .Include(u => u.Role)
                 .SingleOrDefaultAsync(u => u.UserId == userId, cancellationToken);
+        }
+
+        public async Task<string?> GetRoleTitleByIdAsync(
+            string userId,
+            CancellationToken cancellationToken)
+        {
+            // The global query filter keeps soft-deleted users out. A null
+            // result therefore means "no active user with this id".
+            return await _context.Users
+                .AsNoTracking()
+                .Where(u => u.UserId == userId)
+                .Select(u => u.Role.RoleTitle)
+                .SingleOrDefaultAsync(cancellationToken);
+        }
+
+        public Task<int> CountActiveByRoleTitleAsync(
+            string roleTitle,
+            CancellationToken cancellationToken)
+        {
+            return _context.Users
+                .AsNoTracking()
+                .CountAsync(
+                    u => u.Role.RoleTitle == roleTitle,
+                    cancellationToken);
         }
 
         public async Task AddAsync(User user, CancellationToken cancellationToken)
@@ -102,12 +127,10 @@ namespace Shopii.Infrastructure.Persistence.Repositories
         public async Task<(IReadOnlyList<User> Users, int TotalCount)> GetPagedAsync(
             int pageNumber, int pageSize, CancellationToken cancellationToken = default)
         {
-            // Only reading data.
-            // Include Role so list responses include role metadata.
-            // Like JOIN in SQL, Include() does not create a separate query for each row.
+            // Only reading data. Role is included for the user DTOs.
             var query = _context.Users
-                .Include(u => u.Role)
-                .AsNoTracking();
+                .AsNoTracking()
+                .Include(u => u.Role);
 
             // Count all matching users before applying pagination.
             var totalCount = await query.CountAsync(cancellationToken);

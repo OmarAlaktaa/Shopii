@@ -36,6 +36,8 @@ public static class DatabaseMigrationRunner
     private const string CountriesTableName = "Countries";
     private const string RefreshTokensTableName = "RefreshTokens";
     private const string UserExternalLoginsTableName = "UserExternalLogins";
+    private const string RolesTableName = "User_Roles";
+    private const string CustomerRoleTitle = "Customer";
 
     // The storefront metadata is additive, so each column can be added in
     // place. Keeping the definitions here makes the migration idempotent even
@@ -497,6 +499,21 @@ public static class DatabaseMigrationRunner
             "SELECT 1 FROM sqlite_master " +
             "WHERE type = 'table' AND name = $name LIMIT 1;";
         command.Parameters.AddWithValue("$name", tableName);
+
+        var result = await command.ExecuteScalarAsync(cancellationToken);
+        return result is not null;
+    }
+
+    private static async Task<bool> RoleExistsAsync(
+        SqliteConnection connection,
+        string roleTitle,
+        CancellationToken cancellationToken)
+    {
+        using var command = connection.CreateCommand();
+        command.CommandText =
+            $"SELECT 1 FROM \"{RolesTableName}\" " +
+            "WHERE \"Title\" = $title LIMIT 1;";
+        command.Parameters.AddWithValue("$title", roleTitle);
 
         var result = await command.ExecuteScalarAsync(cancellationToken);
         return result is not null;

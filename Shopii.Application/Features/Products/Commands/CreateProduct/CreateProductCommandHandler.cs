@@ -1,4 +1,5 @@
 using MediatR;
+using Shopii.Application.Common.Authorization;
 using Shopii.Application.Features.Products.DTOs;
 using Shopii.Application.Interfaces.Persistence;
 using Shopii.Application.Interfaces.Services;
@@ -40,10 +41,12 @@ namespace Shopii.Application.Features.Products.Commands.CreateProduct
                 ?? throw new UnauthorizedException(
                     "A logged-in user is required.");
 
-            if (!IsAllowedRole(_currentUserService.Role))
+            if (!PermissionEvaluator.HasPermission(
+                    _currentUserService.Role,
+                    Permissions.ManageProducts))
             {
-                throw new UnauthorizedException(
-                    "Only admins, managers, and sellers can create products.");
+                throw new ForbiddenException(
+                    "Only admins and managers can create products.");
             }
 
             var product = new Product
@@ -63,11 +66,6 @@ namespace Shopii.Application.Features.Products.Commands.CreateProduct
 
             return product.ToDTO();
         }
-
-        private static bool IsAllowedRole(string? role) =>
-            string.Equals(role, "Admin", StringComparison.OrdinalIgnoreCase) ||
-            string.Equals(role, "Manager", StringComparison.OrdinalIgnoreCase) ||
-            string.Equals(role, "Seller", StringComparison.OrdinalIgnoreCase);
 
         private sealed class NullCurrentUserService : ICurrentUserService
         {

@@ -1,4 +1,5 @@
 using MediatR;
+using Shopii.Application.Common.Authorization;
 using Shopii.Application.Features.Users.DTOs;
 using Shopii.Application.Interfaces.Persistence;
 using Shopii.Application.Interfaces.Services;
@@ -40,12 +41,14 @@ namespace Shopii.Application.Features.Users.Queries.GetUserById
                 ?? throw new UnauthorizedException(
                     "A logged-in user is required.");
 
-            var isAdmin = _currentUserService.IsAdmin;
+            var canManageUsers = PermissionEvaluator.HasPermission(
+                _currentUserService.Role,
+                Permissions.ManageUsers);
 
             // Non-admins may only read their own record. Returning null (rather
             // than a distinct forbidden result) keeps the response identical to
             // a missing record so we do not leak whether the target exists.
-            if (!isAdmin && !string.Equals(
+            if (!canManageUsers && !string.Equals(
                     currentUserId, request.UserId, StringComparison.Ordinal))
             {
                 return null;

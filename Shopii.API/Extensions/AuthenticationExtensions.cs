@@ -1,5 +1,6 @@
 ﻿using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.IdentityModel.Tokens;
+using Shopii.Application.Common.Authorization;
 
 namespace Shopii.API.Extensions
 {
@@ -80,14 +81,24 @@ namespace Shopii.API.Extensions
                         };
                 });
 
-            // Register authorization services.
+            // Register one policy per code-defined permission. The allowed
+            // role titles come from the single role/permission map, so adding
+            // or removing a role in code changes every policy consistently.
             services.AddAuthorization(options =>
             {
-                // Admin-only endpoints (e.g. managing any user's orders).
-                // Role titles come from the "Roles" lookup table.
-                options.AddPolicy(
-                    "Admin",
-                    policy => policy.RequireRole("Admin"));
+                foreach (var permission in Permissions.All)
+                {
+                    var allowedRoles = RolePermissionMap.GetRoles(permission);
+
+                    if (allowedRoles.Count == 0)
+                    {
+                        continue;
+                    }
+
+                    options.AddPolicy(
+                        permission,
+                        policy => policy.RequireRole(allowedRoles.ToArray()));
+                }
             });
 
             return services;
