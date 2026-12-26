@@ -16,6 +16,21 @@ export function register(email, password) {
   })
 }
 
+export function googleLogin(idToken) {
+  return apiRequest('/auth/google', {
+    method: 'POST',
+    auth: false,
+    body: { idToken },
+  })
+}
+
+export function linkGoogle(idToken) {
+  return apiRequest('/auth/google/link', {
+    method: 'POST',
+    body: { idToken },
+  })
+}
+
 export function refreshSession() {
   return apiRequest('/auth/refresh', {
     method: 'POST',

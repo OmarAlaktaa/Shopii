@@ -6,11 +6,13 @@ import { useDocumentTitle } from "../hooks/useDocumentTitle.js";
 import { formatDate, formatTime, initialsFromEmail } from "../utils/format.js";
 import { formatPermissionLabel, getRoleLabel } from "../utils/authorization.js";
 import { PasswordField, TextField } from "../components/common/Field.jsx";
+import { GoogleSignInButton } from "../components/common/GoogleSignInButton.jsx";
 import { Icon } from "../components/common/Icon.jsx";
 import { Notice, PageIntro } from "../components/common/PageParts.jsx";
 import { Spinner } from "../components/common/Spinner.jsx";
 import { useLanguage } from '../context/LanguageContext.jsx'
 import { translate } from '../services/localization/translator.js'
+import { linkGoogle } from '../services/auth/authService.js'
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -80,6 +82,15 @@ export function ProfilePage() {
     // the visitor to sign-in, where the translate('profile.toast.signedOut') toast confirms the action.
     signOut();
     pushToast(translate('profile.toast.signedOut'), "info");
+  }
+
+  async function handleGoogleLink(idToken) {
+    try {
+      await linkGoogle(idToken)
+      pushToast(t('google.linkSuccess'), 'success')
+    } catch (caught) {
+      pushToast(caught.message || t('google.errorFallback'), 'error')
+    }
   }
 
   return (
@@ -177,6 +188,18 @@ export function ProfilePage() {
         </section>
 
         <aside className="account-sidebar">
+          <div className="account-card">
+            <div className="account-card__head">
+              <p className="eyebrow">{t('google.linkEyebrow')}</p>
+              <h2>{t('google.linkTitle')}</h2>
+              <p>{t('google.linkBody')}</p>
+            </div>
+            <GoogleSignInButton
+              onCredential={handleGoogleLink}
+              showDivider={false}
+            />
+          </div>
+
           <div className="account-card account-card--session">
             <div className="account-card__head">
               <p className="eyebrow">{t('profile.session.title')}</p>

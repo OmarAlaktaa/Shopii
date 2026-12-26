@@ -15,6 +15,10 @@ public enum AuditAction
     RefreshFailed,
     RefreshReuseDetected,
     Logout,
+    ExternalLoginSucceeded,
+    ExternalLoginFailed,
+    ExternalLoginRejected,
+    ExternalLoginLinked,
 
     // Users
     UsersListViewed,

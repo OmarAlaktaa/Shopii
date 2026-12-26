@@ -37,6 +37,27 @@ export function AuthProvider({ children }) {
     setSessionStatus('anonymous')
   }, [setSessionStatus])
 
+  // Single place that promotes an access token + HttpOnly refresh cookie into
+  // an authenticated Shopii session (password login, Google login, bootstrap).
+  const applySession = useCallback(
+    async (nextToken) => {
+      if (!nextToken) throw new Error(translate('api.error.noToken'))
+      setAuthToken(nextToken)
+      try {
+        const profile = await authService.getMe()
+        setToken(nextToken)
+        setUser(profile)
+        setSessionStatus('authenticated')
+        return profile
+      } catch (error) {
+        clearAuthToken()
+        setToken(null)
+        throw error
+      }
+    },
+    [setSessionStatus],
+  )
+
   useEffect(() => {
     let cancelled = false
 
@@ -57,16 +78,10 @@ export function AuthProvider({ children }) {
         return
       }
 
-      setAuthToken(refreshed.accessToken)
       try {
-        const profile = await authService.getMe()
-        if (cancelled) return
-        setToken(refreshed.accessToken)
-        setUser(profile)
-        setSessionStatus('authenticated')
+        await applySession(refreshed.accessToken)
       } catch {
-        if (cancelled) return
-        clearSession()
+        if (!cancelled) clearSession()
       } finally {
         if (!cancelled) sessionReady.current = true
       }
@@ -75,7 +90,7 @@ export function AuthProvider({ children }) {
     return () => {
       cancelled = true
     }
-  }, [clearSession, setSessionStatus])
+  }, [applySession, clearSession])
 
   useEffect(() => {
     function handleExpired() {
@@ -90,23 +105,17 @@ export function AuthProvider({ children }) {
   const signIn = useCallback(
     async (email, password) => {
       const result = await authService.login(email, password)
-      const nextToken = result?.accessToken
-      if (!nextToken) throw new Error(translate('api.error.noToken'))
-
-      setAuthToken(nextToken)
-      try {
-        const profile = await authService.getMe()
-        setToken(nextToken)
-        setUser(profile)
-        setSessionStatus('authenticated')
-        return profile
-      } catch (error) {
-        clearAuthToken()
-        setToken(null)
-        throw error
-      }
+      return applySession(result?.accessToken)
     },
-    [setSessionStatus],
+    [applySession],
+  )
+
+  const signInWithGoogle = useCallback(
+    async (idToken) => {
+      const result = await authService.googleLogin(idToken)
+      return applySession(result?.accessToken)
+    },
+    [applySession],
   )
 
   const signUp = useCallback(async (email, password) => {
@@ -159,6 +168,7 @@ export function AuthProvider({ children }) {
       isInitializing: status === 'loading',
       can,
       signIn,
+      signInWithGoogle,
       signUp,
       signOut,
       updateProfile,
@@ -174,6 +184,7 @@ export function AuthProvider({ children }) {
       roleMismatch,
       can,
       signIn,
+      signInWithGoogle,
       signUp,
       signOut,
       updateProfile,

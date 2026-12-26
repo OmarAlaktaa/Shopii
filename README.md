@@ -173,6 +173,33 @@ dotnet user-secrets set "Jwt:Key" "<your-key>" --project Shopii.API
 
 User Secrets are loaded automatically only in the Development environment.
 
+### Google Sign-In (optional until configured)
+
+Google Sign-In uses an OAuth 2.0 **Web client ID** from Google Cloud Console. There is no
+client secret in the frontend or backend: the browser obtains a Google ID token via Google
+Identity Services and sends it to `POST /api/auth/google`, where the API verifies its
+signature, issuer, audience, and expiry against Google's JWKS before issuing a Shopii
+session (JWT + HttpOnly refresh cookie).
+
+1. In Google Cloud Console → APIs & Services → Credentials, create an **OAuth client ID**
+   of type **Web application**, and add your local origin (for example
+   `http://localhost:5173`) to *Authorized JavaScript origins*.
+2. Configure the same client ID in both places:
+   ```powershell
+   dotnet user-secrets set "Google:ClientId" "<your-web-client-id>.apps.googleusercontent.com" --project Shopii.API
+   ```
+   and in `Shopii.Frontend/.env.local` (see `.env.example`):
+   ```env
+   VITE_GOOGLE_CLIENT_ID=<your-web-client-id>.apps.googleusercontent.com
+   ```
+   In production, set `Google__ClientId` on the API and `VITE_GOOGLE_CLIENT_ID` at frontend
+   build time. Add the production origin to the same Google OAuth client.
+3. If `Google:ClientId` or `VITE_GOOGLE_CLIENT_ID` is missing, the Google button shows a
+   configuration notice; password sign-in keeps working.
+
+Existing accounts are never merged automatically: if Google returns an email already owned
+by a local account, sign in with your password first and link Google from your profile page.
+
 ### Other User Secrets settings
 
 ```powershell

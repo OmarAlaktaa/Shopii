@@ -49,6 +49,11 @@ namespace Shopii.API.Extensions
                 LogRejected(context, HttpStatusCode.BadRequest, ex);
                 await WriteAsync(context, HttpStatusCode.BadRequest, ex.Message);
             }
+            catch (ConflictException ex)
+            {
+                LogRejected(context, HttpStatusCode.Conflict, ex);
+                await WriteAsync(context, HttpStatusCode.Conflict, ex.Message, ex.Code);
+            }
             catch (ArgumentOutOfRangeException ex)
             {
                 // Safety net for range checks that live below the validation
@@ -118,7 +123,8 @@ namespace Shopii.API.Extensions
         private static async Task WriteAsync(
             HttpContext context,
             HttpStatusCode statusCode,
-            string message)
+            string message,
+            string? code = null)
         {
             if (context.Response.HasStarted)
             {
@@ -129,7 +135,9 @@ namespace Shopii.API.Extensions
             context.Response.StatusCode = (int)statusCode;
             context.Response.ContentType = "application/json";
 
-            var payload = JsonSerializer.Serialize(new { Message = message });
+            var payload = code is null
+                ? JsonSerializer.Serialize(new { Message = message })
+                : JsonSerializer.Serialize(new { Message = message, Code = code });
             await context.Response.WriteAsync(payload);
         }
     }

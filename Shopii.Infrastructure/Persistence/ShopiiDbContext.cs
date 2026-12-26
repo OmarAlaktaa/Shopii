@@ -1,4 +1,4 @@
-﻿using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore;
 using Shopii.Domain.Entities.Auditing;
 using Shopii.Domain.Entities.Carts;
 using Shopii.Domain.Entities.Orders;
@@ -53,6 +53,8 @@ public class ShopiiDbContext : DbContext
     public DbSet<Country> Countries => Set<Country>();
 
     public DbSet<RefreshToken> RefreshTokens => Set<RefreshToken>();
+
+    public DbSet<UserExternalLogin> UserExternalLogins => Set<UserExternalLogin>();
 
     protected override void OnModelCreating(
         ModelBuilder modelBuilder)
