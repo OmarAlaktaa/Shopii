@@ -1,4 +1,4 @@
-import { apiRequest, buildQuery } from '../api/client.js'
+﻿import { apiRequest } from '../api/client.js'
 
 export function login(email, password) {
   return apiRequest('/auth/login', {
@@ -13,6 +13,20 @@ export function register(email, password) {
     method: 'POST',
     auth: false,
     body: { email, password },
+  })
+}
+
+export function refreshSession() {
+  return apiRequest('/auth/refresh', {
+    method: 'POST',
+    auth: false,
+  })
+}
+
+export function logout() {
+  return apiRequest('/auth/logout', {
+    method: 'POST',
+    auth: false,
   })
 }
 
@@ -51,4 +65,14 @@ export function deleteUser(userId) {
   return apiRequest(`/users/${encodeURIComponent(userId)}`, {
     method: 'DELETE',
   })
+}
+
+function buildQuery(params) {
+  const query = new URLSearchParams()
+  for (const [key, value] of Object.entries(params)) {
+    if (value === undefined || value === null || value === '') continue
+    query.set(key, String(value))
+  }
+  const text = query.toString()
+  return text ? `?${text}` : ''
 }

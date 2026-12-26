@@ -12,22 +12,25 @@ namespace Shopii.Application.Features.Users.Commands.AdminUpdateUser
         private readonly IUserRepository _userRepository;
         private readonly IPasswordHasher _passwordHasher;
         private readonly ICurrentUserService _currentUserService;
+        private readonly IRefreshTokenService? _refreshTokenService;
 
         public AdminUpdateUserCommandHandler(
             IUserRepository userRepository,
             IPasswordHasher passwordHasher,
-            ICurrentUserService currentUserService)
+            ICurrentUserService currentUserService,
+            IRefreshTokenService? refreshTokenService = null)
         {
             _userRepository = userRepository;
             _passwordHasher = passwordHasher;
             _currentUserService = currentUserService;
+            _refreshTokenService = refreshTokenService;
         }
 
         public AdminUpdateUserCommandHandler(
             IUserRepository userRepository,
             ICurrentUserService currentUserService,
             IPasswordHasher passwordHasher)
-            : this(userRepository, passwordHasher, currentUserService)
+            : this(userRepository, passwordHasher, currentUserService, null)
         {
         }
 
@@ -35,7 +38,7 @@ namespace Shopii.Application.Features.Users.Commands.AdminUpdateUser
             ICurrentUserService currentUserService,
             IUserRepository userRepository,
             IPasswordHasher passwordHasher)
-            : this(userRepository, passwordHasher, currentUserService)
+            : this(userRepository, passwordHasher, currentUserService, null)
         {
         }
 
@@ -43,7 +46,7 @@ namespace Shopii.Application.Features.Users.Commands.AdminUpdateUser
             ICurrentUserService currentUserService,
             IPasswordHasher passwordHasher,
             IUserRepository userRepository)
-            : this(userRepository, passwordHasher, currentUserService)
+            : this(userRepository, passwordHasher, currentUserService, null)
         {
         }
 
@@ -51,7 +54,7 @@ namespace Shopii.Application.Features.Users.Commands.AdminUpdateUser
             IPasswordHasher passwordHasher,
             IUserRepository userRepository,
             ICurrentUserService currentUserService)
-            : this(userRepository, passwordHasher, currentUserService)
+            : this(userRepository, passwordHasher, currentUserService, null)
         {
         }
 
@@ -59,7 +62,7 @@ namespace Shopii.Application.Features.Users.Commands.AdminUpdateUser
             IPasswordHasher passwordHasher,
             ICurrentUserService currentUserService,
             IUserRepository userRepository)
-            : this(userRepository, passwordHasher, currentUserService)
+            : this(userRepository, passwordHasher, currentUserService, null)
         {
         }
 
@@ -104,14 +107,18 @@ namespace Shopii.Application.Features.Users.Commands.AdminUpdateUser
                 }
             }
 
+            var passwordChanged = !string.IsNullOrWhiteSpace(request.Password);
+            var deactivated = user.IsVerified && !request.IsVerified;
+            var roleChanged = user.RoleId != request.RoleId;
+
             user.Email = request.Email;
             user.RoleId = request.RoleId;
             user.IsVerified = request.IsVerified;
 
-            if (!string.IsNullOrWhiteSpace(request.Password))
+            if (passwordChanged)
             {
                 user.Password = _passwordHasher.HashPassword(
-                    request.Password,
+                    request.Password!,
                     out string salt);
                 user.Salt = salt;
             }
@@ -119,6 +126,15 @@ namespace Shopii.Application.Features.Users.Commands.AdminUpdateUser
             user.UpdatedAt = DateTime.UtcNow;
 
             await _userRepository.UpdateAsync(user, cancellationToken);
+
+            // Single-session security: revoke refresh sessions when credentials/state change.
+            if (_refreshTokenService != null && (passwordChanged || deactivated || roleChanged))
+            {
+                var reason = deactivated ? "UserDeactivated"
+                    : passwordChanged ? "PasswordChangedByAdmin"
+                    : "RoleChangedByAdmin";
+                await _refreshTokenService.RevokeActiveByUserIdAsync(user.UserId, reason, cancellationToken);
+            }
 
             // Reload so the DTO reflects the persisted role (including any role change).
             var updated = await _userRepository.GetByIdAsync(user.UserId, cancellationToken);

@@ -1,4 +1,5 @@
 using MediatR;
+using Shopii.Application.Interfaces.Authentication;
 using Shopii.Application.Interfaces.Persistence;
 using Shopii.Application.Interfaces.Services;
 
@@ -9,13 +10,16 @@ namespace Shopii.Application.Features.Users.Commands.DeleteUser
     {
         private readonly IUserRepository _userRepository;
         private readonly ICurrentUserService _currentUserService;
+        private readonly IRefreshTokenService? _refreshTokenService;
 
         public DeleteUserCommandHandler(
             IUserRepository userRepository,
-            ICurrentUserService currentUserService)
+            ICurrentUserService currentUserService,
+            IRefreshTokenService? refreshTokenService = null)
         {
             _userRepository = userRepository;
             _currentUserService = currentUserService;
+            _refreshTokenService = refreshTokenService;
         }
 
         public DeleteUserCommandHandler(
@@ -54,6 +58,11 @@ namespace Shopii.Application.Features.Users.Commands.DeleteUser
             {
                 throw new NotFoundException(
                     $"User with id '{targetUserId}' was not found.");
+            }
+
+            if (_refreshTokenService != null)
+            {
+                await _refreshTokenService.RevokeActiveByUserIdAsync(targetUserId, "UserDeleted", cancellationToken);
             }
 
             return true;

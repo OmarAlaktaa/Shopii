@@ -1,9 +1,9 @@
-using Shopii.Domain.Entities.Users;
-
-namespace Shopii.Application.Interfaces.Services
+﻿namespace Shopii.Application.Interfaces.Services
 {
     public interface ITokenService
     {
-        string GenerateToken(User user);
+        AccessTokenResult GenerateAccessToken(Shopii.Domain.Entities.Users.User user);
     }
+
+    public record AccessTokenResult(string Token, DateTime ExpiresAtUtc);
 }

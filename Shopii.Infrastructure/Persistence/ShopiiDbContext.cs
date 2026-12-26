@@ -52,6 +52,8 @@ public class ShopiiDbContext : DbContext
 
     public DbSet<Country> Countries => Set<Country>();
 
+    public DbSet<RefreshToken> RefreshTokens => Set<RefreshToken>();
+
     protected override void OnModelCreating(
         ModelBuilder modelBuilder)
     {

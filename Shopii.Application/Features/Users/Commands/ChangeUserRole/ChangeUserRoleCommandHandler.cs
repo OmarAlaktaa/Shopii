@@ -1,5 +1,6 @@
 using MediatR;
 using Shopii.Application.Features.Users.DTOs;
+using Shopii.Application.Interfaces.Authentication;
 using Shopii.Application.Interfaces.Persistence;
 using Shopii.Application.Interfaces.Services;
 
@@ -11,15 +12,18 @@ namespace Shopii.Application.Features.Users.Commands.ChangeUserRole
         private readonly IUserRepository _userRepository;
         private readonly IRoleRepository _roleRepository;
         private readonly ICurrentUserService _currentUserService;
+        private readonly IRefreshTokenService? _refreshTokenService;
 
         public ChangeUserRoleCommandHandler(
             IUserRepository userRepository,
             IRoleRepository roleRepository,
-            ICurrentUserService currentUserService)
+            ICurrentUserService currentUserService,
+            IRefreshTokenService? refreshTokenService = null)
         {
             _userRepository = userRepository;
             _roleRepository = roleRepository;
             _currentUserService = currentUserService;
+            _refreshTokenService = refreshTokenService;
         }
 
         public async Task<UserDTO> Handle(
@@ -68,6 +72,11 @@ namespace Shopii.Application.Features.Users.Commands.ChangeUserRole
             user.UpdatedAt = DateTime.UtcNow;
 
             await _userRepository.UpdateAsync(user, cancellationToken);
+
+            if (_refreshTokenService != null)
+            {
+                await _refreshTokenService.RevokeActiveByUserIdAsync(user.UserId, "RoleChanged", cancellationToken);
+            }
 
             // Reload so the DTO reflects the persisted role (including its title
             // and permissions).
